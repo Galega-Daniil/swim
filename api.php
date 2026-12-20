@@ -7,7 +7,7 @@ $uploadDir = __DIR__ . '/uploads/';
 if (!is_dir($uploadDir)) mkdir($uploadDir, 0775, true);
 
 $default = [
-    'distance' => '',
+    'distance' => 'Заплыв 1',
     'show_cover' => false,
     'cover_url' => '',
     'show_clock' => true,
@@ -30,11 +30,11 @@ if (!file_exists($file)) {
 }
 
 $state = json_decode(file_get_contents($file), true);
-if (!is_array($state) || !isset($state['swimmers'])) {
-    $state = $default;
-}
+if (!is_array($state) || !isset($state['swimmers'])) $state = $default;
 
 function parseProtocolText($text) {
+    // Удаляем UTF-8 BOM, если файл сохранён из Excel или Блокнота
+    $text = preg_replace('/^\xEF\xBB\xBF/', '', $text);
     if (!mb_check_encoding($text, 'UTF-8')) {
         $text = mb_convert_encoding($text, 'UTF-8', 'Windows-1251');
     }
@@ -46,23 +46,23 @@ function parseProtocolText($text) {
 
     foreach ($lines as $rawLine) {
         $line = trim(preg_replace('/\s+/u', ' ', $rawLine));
-        if ($line === '') continue;
+        // Убираем лишние точки с запятой в конце строки заголовка (когда CSV сохраняет Excel: "Заплыв 1;;;")
+        $cleanHeader = trim($line, " \t\n\r\0\x0B;,");
+        if ($cleanHeader === '') continue;
 
-        // Определяем заголовок нового заплыва или дистанции
-        if (preg_match('/^(заплыв|heat|серия|дистанция)\b/iu', $line)) {
+        // Распознаём заголовок заплыва: "Заплыв 1...", "1 заплыв...", "Дистанция..."
+        if (preg_match('/^(заплыв|heat|серия|дистанция|\d+\s*заплыв)\b/iu', $cleanHeader)) {
             if (!empty($currentSwimmers)) {
                 $heats[] = ['title' => $currentTitle, 'swimmers' => $currentSwimmers];
                 $currentSwimmers = [];
                 $autoLane = 1;
             }
-            $currentTitle = $line;
+            $currentTitle = $cleanHeader;
             continue;
         }
-
         $lane = null;
         $name = '';
 
-        // Вариант 1: CSV / разделители ; , или табуляция
         if (preg_match('/[;,\t]/', $rawLine)) {
             $parts = preg_split('/[;,\t]/', trim($rawLine));
             if (count($parts) >= 2 && is_numeric(trim($parts[0]))) {
@@ -71,19 +71,14 @@ function parseProtocolText($text) {
             } else {
                 $name = trim($parts[0]);
             }
-        }
-        // Вариант 2: PDF строка вида "1 Иванов Алексей 2010 ..." или "1. Иванов Алексей"
-        elseif (preg_match('/^(\d{1,2})[\.\)\s]+([А-ЯЁA-Z][а-яёa-zA-Z\-\s\.]{2,45})/u', $line, $m)) {
+        } elseif (preg_match('/^(\d{1,2})[\.\)\s]+([А-ЯЁA-Z][а-яёa-zA-Z\-\s\.]{2,45})/u', $cleanHeader, $m)) {
             $lane = (int)$m[1];
-            // Убираем год рождения или разряд в конце, если попали
             $name = trim(preg_replace('/\b(19|20)\d{2}\b.*$/u', '', $m[2]));
-        }
-        // Вариант 3: просто строка с ФИО (для простого TXT списка)
-        elseif (!preg_match('/^(дорожка|дор|фио|участник|место|время|год|разряд|команда|№)/iu', $line)) {
-            $name = $line;
+        } elseif (!preg_match('/^(дорожка|дор|фио|участник|место|время|год|разряд|команда|№)/iu', $cleanHeader)) {
+            $name = $cleanHeader;
         }
 
-        if ($name !== '' && mb_strlen($name) >= 3) {
+        if ($name !== '' && mb_strlen($name) >= 2) {
             if ($lane === null) $lane = $autoLane;
             $currentSwimmers[] = [
                 'id' => (int)(microtime(true) * 1000) + count($heats) * 100 + $autoLane,
@@ -117,15 +112,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['cover'])) {
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['protocol'])) {
     $tmpPath = $_FILES['protocol']['tmp_name'];
     $ext = strtolower(pathinfo($_FILES['protocol']['name'], PATHINFO_EXTENSION));
-    $content = '';
-
-    if ($ext === 'pdf') {
-        $cmd = 'pdftotext -layout ' . escapeshellarg($tmpPath) . ' - 2>/dev/null';
-        $content = shell_exec($cmd) ?: '';
-    } else {
-        $content = file_get_contents($tmpPath);
-    }
-
+    $content = ($ext === 'pdf') ? (shell_exec('pdftotext -layout ' . escapeshellarg($tmpPath) . ' - 2>/dev/null') ?: '') : file_get_contents($tmpPath);
     $heats = parseProtocolText($content);
     if (!empty($heats)) {
         $state['heats'] = $heats;
