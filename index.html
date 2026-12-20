@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Табло — Соревнования по плаванию</title>
+    <style>
+        * { box-sizing: border-box; font-family: 'Segoe UI', Roboto, Arial, sans-serif; }
+        body { margin: 0; padding: 20px; background: #12161f; color: #fff; }
+        body.obs-mode { background: transparent !important; padding: 10px; overflow: hidden; }
+        body.obs-mode .admin-panel, body.obs-mode .action-col, body.obs-mode .obs-banner-hint { display: none !important; }
+        .admin-panel { background: #1e2433; padding: 15px; border-radius: 10px; margin-bottom: 20px; display: flex; flex-direction: column; gap: 12px; border: 1px solid #2e374d; max-width: 900px; }
+        .panel-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+        input[type="text"], input[type="number"] { padding: 8px 10px; border-radius: 6px; border: 1px solid #3a455e; background: #12161f; color: #fff; font-size: 14px; }
+        .time-input { width: 95px; text-align: center; font-weight: 700; border-color: #0284c7; background: #0f172a; }
+        button, .file-btn { padding: 8px 14px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 14px; transition: 0.15s; display: inline-flex; align-items: center; gap: 6px; }
+        .btn-add { background: #00a86b; color: #fff; }
+        .btn-save { background: #0284c7; color: #fff; }
+        .btn-plus { background: #1e88e5; color: #fff; font-size: 15px; min-width: 38px; justify-content: center; }
+        .btn-minus { background: #e53935; color: #fff; }
+        .btn-del { background: #454d5e; color: #ccc; }
+        .btn-upload { background: #334155; color: #fff; border: 1px dashed #64748b; }
+        .btn-cover-off { background: #d97706; color: #fff; }
+        .btn-cover-on { background: #16a34a; color: #fff; box-shadow: 0 0 12px rgba(22, 163, 74, 0.7); }
+        .btn-obs { background: #8e24aa; color: #fff; margin-left: auto; }
+        .cover-container { display: none; width: 100%; max-width: 900px; border-radius: 12px; overflow: hidden; box-shadow: 0 8px 30px rgba(0,0,0,0.6); border: 2px solid #0284c7; background: #0f172a; text-align: center; }
+        .cover-container img { width: 100%; height: auto; display: block; max-height: 85vh; object-fit: contain; }
+        .obs-banner-hint { background: #16a34a; color: #fff; padding: 8px; font-weight: 700; font-size: 14px; }
+        .scoreboard { width: 100%; max-width: 900px; border-collapse: collapse; background: rgba(15, 23, 42, 0.92); border-radius: 12px; overflow: hidden; box-shadow: 0 8px 25px rgba(0,0,0,0.5); border: 2px solid #0284c7; }
+        .scoreboard th { background: linear-gradient(90deg, #0284c7, #0369a1); padding: 12px 16px; text-align: left; font-size: 15px; text-transform: uppercase; }
+        .scoreboard td { padding: 12px 16px; border-bottom: 1px solid rgba(255,255,255,0.1); font-size: 18px; font-weight: 600; }
+        .lane-badge { display: inline-block; background: #0284c7; color: #fff; width: 28px; height: 28px; line-height: 28px; text-align: center; border-radius: 50%; font-size: 14px; font-weight: 700; }
+        .time-val { font-size: 20px; font-weight: 700; color: #fbbf24; text-align: center; font-variant-numeric: tabular-nums; }
+        .score-val { font-size: 22px; font-weight: 800; color: #38bdf8; text-align: center; }
+        .action-col { text-align: right; white-space: nowrap; }
+    </style>
+</head>
+<body>
+<div class="admin-panel">
+    <div class="panel-row">
+        <input type="number" id="laneInput" placeholder="Дор." style="width: 75px;" min="1" max="10">
+        <input type="text" id="nameInput" placeholder="ФИО пловца / Команда" style="width: 230px;">
+        <button class="btn-add" onclick="addSwimmer()">+ Добавить</button>
+        <button class="btn-del" onclick="resetAll()">Сбросить счёт и время</button>
+        <button class="btn-obs" onclick="toggleObsMode()">Режим эфира (OBS)</button>
+    </div>
+    <div class="panel-row" style="border-top: 1px solid #2e374d; padding-top: 10px;">
+        <label class="file-btn btn-upload">
+            📄 Загрузить протокол (.csv / .txt)
+            <input type="file" id="protocolFile" accept=".csv,.txt" style="display:none" onchange="uploadProtocol(this)">
+        </label>
+        <label class="file-btn btn-upload">
+            🖼️ Загрузить обложку
+            <input type="file" id="coverFile" accept="image/*" style="display:none" onchange="uploadCover(this)">
+        </label>
+        <button id="coverToggleBtn" class="btn-cover-off" onclick="toggleCover()">🎬 Показать обложку в эфире</button>
+    </div>
+</div>
+
+<div class="cover-container" id="coverBox">
+    <div class="obs-banner-hint">СЕЙЧАС В ЭФИРЕ OBS ПОКАЗЫВАЕТСЯ ОБЛОЖКА (Нажмите кнопку выше, чтобы вернуть таблицу)</div>
+    <img id="coverImg" src="" alt="Обложка соревнований">
+</div>
+
+<table class="scoreboard" id="scoreTable">
+    <thead>
+        <tr>
+            <th style="width: 65px;">Дор.</th>
+            <th>Участник</th>
+            <th style="width: 130px; text-align: center;">Время</th>
+            <th style="width: 95px; text-align: center;">Баллы</th>
+            <th class="action-col" style="width: 310px;">Управление</th>
+        </tr>
+    </thead>
+    <tbody id="tableBody"></tbody>
+</table>
+<script>
+    const isObs = new URLSearchParams(window.location.search).get('obs') === '1';
+    if (isObs) document.body.classList.add('obs-mode');
+    let appState = { show_cover: false, cover_url: '', swimmers: [] };
+
+    async function loadData() {
+        if (document.activeElement && document.activeElement.classList.contains('time-input')) return;
+        try {
+            const res = await fetch('api.php?t=' + Date.now());
+            const data = await res.json();
+            if (JSON.stringify(data) !== JSON.stringify(appState)) {
+                appState = data;
+                render();
+            }
+        } catch (e) { console.error(e); }
+    }
+
+    async function saveAndRender() {
+        render();
+        await fetch('api.php', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(appState) });
+    }
+
+    function render() {
+        const coverBox = document.getElementById('coverBox');
+        const coverImg = document.getElementById('coverImg');
+        const scoreTable = document.getElementById('scoreTable');
+        const coverBtn = document.getElementById('coverToggleBtn');
+
+        if (appState.cover_url) coverImg.src = appState.cover_url;
+        if (appState.show_cover && appState.cover_url) {
+            coverBox.style.display = 'block';
+            scoreTable.style.display = 'none';
+            coverBtn.className = 'btn-cover-on';
+            coverBtn.innerText = '✅ В эфире ОБЛОЖКА (Вернуть таблицу)';
+        } else {
+            coverBox.style.display = 'none';
+            scoreTable.style.display = 'table';
+            coverBtn.className = 'btn-cover-off';
+            coverBtn.innerText = '🎬 Показать обложку в эфире';
+        }
+
+        const tbody = document.getElementById('tableBody');
+        tbody.innerHTML = '';
+        const list = [...(appState.swimmers || [])].sort((a, b) => a.lane - b.lane);
+        list.forEach(s => {
+            const currentTime = s.time || '—';
+            const inputVal = currentTime === '—' ? '' : currentTime;
+            tbody.innerHTML += `<tr>
+                <td><span class="lane-badge">${s.lane}</span></td>
+                <td>${s.name}</td>
+                <td class="time-val">${currentTime}</td>
+                <td class="score-val">${s.score}</td>
+                <td class="action-col">
+                    <input type="text" class="time-input" id="time-${s.id}" value="${inputVal}" placeholder="00:00.00" onkeydown="if(event.key==='Enter') updateTime(${s.id})">
+                    <button class="btn-save" onclick="updateTime(${s.id})">✓</button>
+                    <button class="btn-plus" onclick="changeScore(${s.id}, 1)">+1</button>
+                    <button class="btn-minus" onclick="changeScore(${s.id}, -1)">-1</button>
+                    <button class="btn-del" onclick="removeSwimmer(${s.id})">✕</button>
+                </td>
+            </tr>`;
+        });
+    }
+
+    async function uploadCover(input) {
+        if (!input.files || !input.files[0]) return;
+        const formData = new FormData();
+        formData.append('cover', input.files[0]);
+        const res = await fetch('api.php', { method: 'POST', body: formData });
+        appState = await res.json();
+        input.value = '';
+        alert('Обложка загружена!');
+        render();
+    }
+
+    async function uploadProtocol(input) {
+        if (!input.files || !input.files[0]) return;
+        const formData = new FormData();
+        formData.append('protocol', input.files[0]);
+        const res = await fetch('api.php', { method: 'POST', body: formData });
+        appState = await res.json();
+        input.value = '';
+        render();
+    }
+
+    function toggleCover() {
+        if (!appState.cover_url) { alert('Сначала загрузите обложку!'); return; }
+        appState.show_cover = !appState.show_cover;
+        saveAndRender();
+    }
+
+    function addSwimmer() {
+        const lane = parseInt(document.getElementById('laneInput').value) || (appState.swimmers.length + 1);
+        const name = document.getElementById('nameInput').value.trim();
+        if (!name) return;
+        appState.swimmers.push({ id: Date.now(), lane, name, time: '—', score: 0 });
+        document.getElementById('nameInput').value = '';
+        document.getElementById('laneInput').value = '';
+        saveAndRender();
+    }
+
+    function updateTime(id) {
+        const input = document.getElementById('time-' + id);
+        const item = appState.swimmers.find(s => s.id === id);
+        if (item && input) { item.time = input.value.trim() || '—'; input.blur(); saveAndRender(); }
+    }
+
+    function changeScore(id, delta) {
+        const item = appState.swimmers.find(s => s.id === id);
+        if (item) { item.score = Math.max(0, item.score + delta); saveAndRender(); }
+    }
+
+    function removeSwimmer(id) {
+        appState.swimmers = appState.swimmers.filter(s => s.id !== id);
+        saveAndRender();
+    }
+
+    function resetAll() {
+        if (confirm('Обнулить баллы и очистить время?')) {
+            appState.swimmers.forEach(s => { s.score = 0; s.time = '—'; });
+            saveAndRender();
+        }
+    }
+
+    function toggleObsMode() { document.body.classList.toggle('obs-mode'); }
+
+    loadData();
+    setInterval(loadData, 1000);
+</script>
+</body>
+</html>
