@@ -19,10 +19,7 @@ $default = [
     'fifth_triggered' => false,
     'heats' => [],
     'current_heat_index' => 0,
-    'swimmers' => [
-        ['id' => 1, 'lane' => 1, 'name' => 'Иванов Алексей', 'time' => '—'],
-        ['id' => 2, 'lane' => 2, 'name' => 'Петров Дмитрий', 'time' => '—']
-    ]
+    'swimmers' => []
 ];
 
 if (!file_exists($file)) {
@@ -30,14 +27,16 @@ if (!file_exists($file)) {
 }
 
 $state = json_decode(file_get_contents($file), true);
-if (!is_array($state) || !isset($state['swimmers'])) $state = $default;
+if (!is_array($state)) $state = $default;
 
 function parseProtocolText($text) {
-    // Удаляем UTF-8 BOM, если файл сохранён из Excel или Блокнота
     $text = preg_replace('/^\xEF\xBB\xBF/', '', $text);
-    if (!mb_check_encoding($text, 'UTF-8')) {
+    if (function_exists('mb_check_encoding') && !mb_check_encoding($text, 'UTF-8')) {
         $text = mb_convert_encoding($text, 'UTF-8', 'Windows-1251');
+    } elseif (function_exists('iconv') && @iconv('UTF-8', 'UTF-8', $text) === false) {
+        $text = @iconv('Windows-1251', 'UTF-8//IGNORE', $text);
     }
+
     $lines = preg_split('/\r\n|\r|\n/', $text);
     $heats = [];
     $currentTitle = 'Заплыв 1';
@@ -45,21 +44,20 @@ function parseProtocolText($text) {
     $autoLane = 1;
 
     foreach ($lines as $rawLine) {
-        $line = trim(preg_replace('/\s+/u', ' ', $rawLine));
-        // Убираем лишние точки с запятой в конце строки заголовка (когда CSV сохраняет Excel: "Заплыв 1;;;")
-        $cleanHeader = trim($line, " \t\n\r\0\x0B;,");
-        if ($cleanHeader === '') continue;
+        $clean = trim(str_replace(["\r", "\n"], '', $rawLine), " \t;,");
+        if ($clean === '') continue;
 
-        // Распознаём заголовок заплыва: "Заплыв 1...", "1 заплыв...", "Дистанция..."
-        if (preg_match('/^(заплыв|heat|серия|дистанция|\d+\s*заплыв)\b/iu', $cleanHeader)) {
+        // Если в строке есть слово Заплыв, Дистанция, Серия или Heat — начинаем новый заплыв
+        if (preg_match('/(заплыв|дистанция|серия|heat)/iu', $clean) && !preg_match('/^\d+[;,\t]/', $clean)) {
             if (!empty($currentSwimmers)) {
                 $heats[] = ['title' => $currentTitle, 'swimmers' => $currentSwimmers];
                 $currentSwimmers = [];
                 $autoLane = 1;
             }
-            $currentTitle = $cleanHeader;
+            $currentTitle = $clean;
             continue;
         }
+
         $lane = null;
         $name = '';
 
@@ -71,14 +69,14 @@ function parseProtocolText($text) {
             } else {
                 $name = trim($parts[0]);
             }
-        } elseif (preg_match('/^(\d{1,2})[\.\)\s]+([А-ЯЁA-Z][а-яёa-zA-Z\-\s\.]{2,45})/u', $cleanHeader, $m)) {
+        } elseif (preg_match('/^(\d{1,2})[\.\)\s]+(.+)/u', $clean, $m)) {
             $lane = (int)$m[1];
             $name = trim(preg_replace('/\b(19|20)\d{2}\b.*$/u', '', $m[2]));
-        } elseif (!preg_match('/^(дорожка|дор|фио|участник|место|время|год|разряд|команда|№)/iu', $cleanHeader)) {
-            $name = $cleanHeader;
+        } else {
+            $name = $clean;
         }
 
-        if ($name !== '' && mb_strlen($name) >= 2) {
+        if ($name !== '' && strlen($name) >= 2) {
             if ($lane === null) $lane = $autoLane;
             $currentSwimmers[] = [
                 'id' => (int)(microtime(true) * 1000) + count($heats) * 100 + $autoLane,
