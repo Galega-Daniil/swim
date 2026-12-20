@@ -9,6 +9,10 @@ if (!is_dir($uploadDir)) mkdir($uploadDir, 0775, true);
 $default = [
     'show_cover' => false,
     'cover_url' => '',
+    'show_clock' => true,
+    'timer_running' => false,
+    'timer_start' => 0,
+    'timer_elapsed' => 0,
     'swimmers' => [
         ['id' => 1, 'lane' => 1, 'name' => 'Иванов Алексей', 'time' => '—', 'score' => 0],
         ['id' => 2, 'lane' => 2, 'name' => 'Петров Дмитрий', 'time' => '—', 'score' => 0]
@@ -19,9 +23,8 @@ if (!file_exists($file)) {
     file_put_contents($file, json_encode($default, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
 }
 
-$raw = file_get_contents($file);
-$state = json_decode($raw, true);
-if (!is_array($state) || !isset($state['swimmers']) || !is_array($state['swimmers'])) {
+$state = json_decode(file_get_contents($file), true);
+if (!is_array($state) || !isset($state['swimmers'])) {
     $state = $default;
 }
 
