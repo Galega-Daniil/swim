@@ -14,6 +14,7 @@
         .time-input { width: 95px; text-align: center; font-weight: 700; border-color: #0284c7; background: #0f172a; }
         button, .file-btn { padding: 8px 14px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 14px; transition: 0.15s; display: inline-flex; align-items: center; gap: 6px; }
         .btn-add { background: #00a86b; color: #fff; }
+        .btn-add:hover { background: #008f5b; }
         .btn-save { background: #0284c7; color: #fff; }
         .btn-plus { background: #1e88e5; color: #fff; font-size: 15px; min-width: 38px; justify-content: center; }
         .btn-minus { background: #e53935; color: #fff; }
@@ -37,11 +38,11 @@
 <body>
 <div class="admin-panel">
     <div class="panel-row">
-        <input type="number" id="laneInput" placeholder="Дор." style="width: 75px;" min="1" max="10">
-        <input type="text" id="nameInput" placeholder="ФИО пловца / Команда" style="width: 230px;">
-        <button class="btn-add" onclick="addSwimmer()">+ Добавить</button>
-        <button class="btn-del" onclick="resetAll()">Сбросить счёт и время</button>
-        <button class="btn-obs" onclick="toggleObsMode()">Режим эфира (OBS)</button>
+        <input type="number" id="laneInput" placeholder="Дор." style="width: 75px;" min="1" max="20">
+        <input type="text" id="nameInput" placeholder="ФИО пловца / Команда" style="width: 240px;" onkeydown="if(event.key==='Enter') addSwimmer()">
+        <button type="button" class="btn-add" onclick="addSwimmer()">+ Добавить</button>
+        <button type="button" class="btn-del" onclick="resetAll()">Сбросить счёт и время</button>
+        <button type="button" class="btn-obs" onclick="toggleObsMode()">Режим эфира (OBS)</button>
     </div>
     <div class="panel-row" style="border-top: 1px solid #2e374d; padding-top: 10px;">
         <label class="file-btn btn-upload">
@@ -52,7 +53,7 @@
             🖼️ Загрузить обложку
             <input type="file" id="coverFile" accept="image/*" style="display:none" onchange="uploadCover(this)">
         </label>
-        <button id="coverToggleBtn" class="btn-cover-off" onclick="toggleCover()">🎬 Показать обложку в эфире</button>
+        <button type="button" id="coverToggleBtn" class="btn-cover-off" onclick="toggleCover()">🎬 Показать обложку в эфире</button>
     </div>
 </div>
 
@@ -76,23 +77,44 @@
 <script>
     const isObs = new URLSearchParams(window.location.search).get('obs') === '1';
     if (isObs) document.body.classList.add('obs-mode');
+
     let appState = { show_cover: false, cover_url: '', swimmers: [] };
+    let isSaving = false;
 
     async function loadData() {
+        if (isSaving) return;
         if (document.activeElement && document.activeElement.classList.contains('time-input')) return;
         try {
             const res = await fetch('api.php?t=' + Date.now());
             const data = await res.json();
-            if (JSON.stringify(data) !== JSON.stringify(appState)) {
-                appState = data;
-                render();
+            if (data && Array.isArray(data.swimmers)) {
+                if (JSON.stringify(data) !== JSON.stringify(appState)) {
+                    appState = data;
+                    render();
+                }
             }
-        } catch (e) { console.error(e); }
+        } catch (e) { console.error('Ошибка загрузки:', e); }
     }
 
     async function saveAndRender() {
+        isSaving = true;
         render();
-        await fetch('api.php', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(appState) });
+        try {
+            const res = await fetch('api.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(appState)
+            });
+            const saved = await res.json();
+            if (saved && Array.isArray(saved.swimmers)) {
+                appState = saved;
+            }
+        } catch (e) {
+            alert('Ошибка сохранения на сервере! Проверьте права на папку /var/www/swim');
+        } finally {
+            isSaving = false;
+            render();
+        }
     }
 
     function render() {
@@ -127,10 +149,10 @@
                 <td class="score-val">${s.score}</td>
                 <td class="action-col">
                     <input type="text" class="time-input" id="time-${s.id}" value="${inputVal}" placeholder="00:00.00" onkeydown="if(event.key==='Enter') updateTime(${s.id})">
-                    <button class="btn-save" onclick="updateTime(${s.id})">✓</button>
-                    <button class="btn-plus" onclick="changeScore(${s.id}, 1)">+1</button>
-                    <button class="btn-minus" onclick="changeScore(${s.id}, -1)">-1</button>
-                    <button class="btn-del" onclick="removeSwimmer(${s.id})">✕</button>
+                    <button type="button" class="btn-save" onclick="updateTime(${s.id})">✓</button>
+                    <button type="button" class="btn-plus" onclick="changeScore(${s.id}, 1)">+1</button>
+                    <button type="button" class="btn-minus" onclick="changeScore(${s.id}, -1)">-1</button>
+                    <button type="button" class="btn-del" onclick="removeSwimmer(${s.id})">✕</button>
                 </td>
             </tr>`;
         });
@@ -138,22 +160,26 @@
 
     async function uploadCover(input) {
         if (!input.files || !input.files[0]) return;
+        isSaving = true;
         const formData = new FormData();
         formData.append('cover', input.files[0]);
         const res = await fetch('api.php', { method: 'POST', body: formData });
         appState = await res.json();
         input.value = '';
+        isSaving = false;
         alert('Обложка загружена!');
         render();
     }
 
     async function uploadProtocol(input) {
         if (!input.files || !input.files[0]) return;
+        isSaving = true;
         const formData = new FormData();
         formData.append('protocol', input.files[0]);
         const res = await fetch('api.php', { method: 'POST', body: formData });
         appState = await res.json();
         input.value = '';
+        isSaving = false;
         render();
     }
 
@@ -164,12 +190,20 @@
     }
 
     function addSwimmer() {
-        const lane = parseInt(document.getElementById('laneInput').value) || (appState.swimmers.length + 1);
-        const name = document.getElementById('nameInput').value.trim();
-        if (!name) return;
+        if (!Array.isArray(appState.swimmers)) appState.swimmers = [];
+        const nameInput = document.getElementById('nameInput');
+        const laneInput = document.getElementById('laneInput');
+        const name = nameInput.value.trim();
+        if (!name) {
+            nameInput.focus();
+            alert('Введите ФИО пловца или название команды!');
+            return;
+        }
+        const maxLane = appState.swimmers.reduce((max, s) => Math.max(max, Number(s.lane) || 0), 0);
+        const lane = parseInt(laneInput.value) || (maxLane + 1);
         appState.swimmers.push({ id: Date.now(), lane, name, time: '—', score: 0 });
-        document.getElementById('nameInput').value = '';
-        document.getElementById('laneInput').value = '';
+        nameInput.value = '';
+        laneInput.value = '';
         saveAndRender();
     }
 

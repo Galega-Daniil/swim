@@ -1,25 +1,30 @@
 <?php
 header('Content-Type: application/json; charset=utf-8');
+header('Cache-Control: no-store, no-cache, must-revalidate');
+
 $file = __DIR__ . '/data.json';
 $uploadDir = __DIR__ . '/uploads/';
+if (!is_dir($uploadDir)) mkdir($uploadDir, 0775, true);
 
-if (!is_dir($uploadDir)) mkdir($uploadDir, 0755, true);
+$default = [
+    'show_cover' => false,
+    'cover_url' => '',
+    'swimmers' => [
+        ['id' => 1, 'lane' => 1, 'name' => 'Иванов Алексей', 'time' => '—', 'score' => 0],
+        ['id' => 2, 'lane' => 2, 'name' => 'Петров Дмитрий', 'time' => '—', 'score' => 0]
+    ]
+];
 
 if (!file_exists($file)) {
-    $default = [
-        'show_cover' => false,
-        'cover_url' => '',
-        'swimmers' => [
-            ['id' => 1, 'lane' => 1, 'name' => 'Иванов Алексей', 'time' => '—', 'score' => 0],
-            ['id' => 2, 'lane' => 2, 'name' => 'Петров Дмитрий', 'time' => '—', 'score' => 0]
-        ]
-    ];
-    file_put_contents($file, json_encode($default, JSON_UNESCAPED_UNICODE));
+    file_put_contents($file, json_encode($default, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
 }
 
-$state = json_decode(file_get_contents($file), true);
+$raw = file_get_contents($file);
+$state = json_decode($raw, true);
+if (!is_array($state) || !isset($state['swimmers']) || !is_array($state['swimmers'])) {
+    $state = $default;
+}
 
-// Загрузка картинки обложки
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['cover'])) {
     $ext = strtolower(pathinfo($_FILES['cover']['name'], PATHINFO_EXTENSION));
     if (in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'gif'])) {
@@ -33,10 +38,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['cover'])) {
     exit;
 }
 
-// Загрузка протокола (CSV / TXT)
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['protocol'])) {
     $content = file_get_contents($_FILES['protocol']['tmp_name']);
-    // Автоконвертация из Windows-1251 (Excel CSV) в UTF-8 при необходимости
     if (!mb_check_encoding($content, 'UTF-8')) {
         $content = mb_convert_encoding($content, 'UTF-8', 'Windows-1251');
     }
@@ -46,7 +49,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['protocol'])) {
     foreach ($lines as $line) {
         $line = trim($line);
         if ($line === '') continue;
-        // Разделитель ; , или табуляция
         $parts = preg_split('/[;,\t]/', $line);
         if (count($parts) >= 2 && is_numeric(trim($parts[0]))) {
             $lane = (int)trim($parts[0]);
@@ -57,7 +59,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['protocol'])) {
         }
         if ($name !== '' && mb_strtolower($name) !== 'фио' && mb_strtolower($name) !== 'участник') {
             $newSwimmers[] = [
-                'id' => time() . $autoLane . rand(10, 99),
+                'id' => (int)(microtime(true) * 1000) + $autoLane,
                 'lane' => $lane,
                 'name' => $name,
                 'time' => '—',
@@ -74,11 +76,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['protocol'])) {
     exit;
 }
 
-// Сохранение JSON состояния (баллы, время, переключение обложки)
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $input = file_get_contents('php://input');
-    $decoded = json_decode($input, true);
-    if ($decoded !== null) {
+    $decoded = json_decode(file_get_contents('php://input'), true);
+    if (is_array($decoded) && isset($decoded['swimmers'])) {
         file_put_contents($file, json_encode($decoded, JSON_UNESCAPED_UNICODE), LOCK_EX);
         echo json_encode($decoded, JSON_UNESCAPED_UNICODE);
         exit;
