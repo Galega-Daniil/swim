@@ -8,18 +8,22 @@
         * { box-sizing: border-box; font-family: 'Segoe UI', Roboto, Arial, sans-serif; }
         body { margin: 0; padding: 20px; background: #12161f; color: #fff; }
         body.obs-mode { background: transparent !important; padding: 10px; overflow: hidden; }
-        body.obs-mode .nav-tabs, body.obs-mode .admin-panel, body.obs-mode .action-col, body.obs-mode #judgeView { display: none !important; }
+        body.obs-mode .nav-tabs, body.obs-mode .admin-panel, body.obs-mode .action-col, body.obs-mode #judgeView, body.obs-mode .countdown-admin-bar { display: none !important; }
         .nav-tabs { display: flex; gap: 10px; margin-bottom: 16px; max-width: 960px; flex-wrap: wrap; }
         .tab-btn { padding: 10px 18px; border-radius: 8px; border: 1px solid #2e374d; background: #1e2433; color: #94a3b8; font-weight: 700; cursor: pointer; font-size: 15px; }
         .tab-btn.active { background: #0284c7; color: #fff; border-color: #38bdf8; }
-        .obs-clock-bar { display: flex; justify-content: space-between; align-items: center; max-width: 960px; background: rgba(15, 23, 42, 0.95); border: 2px solid #0284c7; border-radius: 12px; padding: 10px 20px; margin-bottom: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.5); }
+        .distance-banner { max-width: 960px; background: linear-gradient(90deg, #0369a1, #0f172a); border: 2px solid #38bdf8; border-radius: 12px; padding: 10px 20px; margin-bottom: 10px; font-size: 20px; font-weight: 800; color: #fff; text-transform: uppercase; letter-spacing: 0.5px; display: none; }
+        .countdown-admin-bar { display: none; max-width: 960px; background: rgba(217, 119, 6, 0.25); border: 2px solid #f59e0b; border-radius: 10px; padding: 12px 18px; margin-bottom: 14px; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+        .countdown-text { font-size: 16px; font-weight: 800; color: #fbbf24; }
+        .obs-clock-bar { display: flex; justify-content: space-between; align-items: center; max-width: 960px; background: rgba(15, 23, 42, 0.95); border: 2px solid #0284c7; border-radius: 12px; padding: 10px 20px; margin-bottom: 12px; }
         .clock-item { display: flex; align-items: center; gap: 10px; }
         .clock-label { font-size: 13px; text-transform: uppercase; color: #94a3b8; font-weight: 700; }
         .clock-digits { font-size: 26px; font-weight: 800; color: #fff; font-variant-numeric: tabular-nums; }
         .timer-digits { font-size: 28px; font-weight: 900; color: #fbbf24; font-variant-numeric: tabular-nums; }
         .admin-panel { background: #1e2433; padding: 15px; border-radius: 10px; margin-bottom: 20px; display: flex; justify-content: space-between; gap: 15px; border: 1px solid #2e374d; max-width: 960px; flex-wrap: wrap; }
-        .admin-left { display: flex; flex-direction: column; gap: 12px; flex: 1; min-width: 300px; }
+        .admin-left { display: flex; flex-direction: column; gap: 10px; flex: 1; min-width: 300px; }
         .panel-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+        .heat-bar { background: #0f172a; border: 1px solid #0284c7; padding: 8px 12px; border-radius: 8px; display: none; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
         .cover-preview-box { width: 220px; background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
         .cover-preview-box img { width: 100%; height: 105px; object-fit: cover; border-radius: 6px; border: 1px solid #0284c7; margin-bottom: 6px; }
         .live-status-text { font-size: 12px; font-weight: 800; padding: 4px 8px; border-radius: 4px; width: 100%; }
@@ -27,13 +31,14 @@
         .status-off { background: #334155; color: #94a3b8; }
         input[type="text"], input[type="number"] { padding: 8px 10px; border-radius: 6px; border: 1px solid #3a455e; background: #12161f; color: #fff; font-size: 14px; }
         .time-input { width: 100px; text-align: center; font-weight: 700; border-color: #0284c7; background: #0f172a; }
-        button, .file-btn { padding: 8px 12px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 13px; transition: 0.15s; display: inline-flex; align-items: center; gap: 6px; }
+        button, .file-btn { padding: 8px 12px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; }
         .btn-add { background: #00a86b; color: #fff; }
         .btn-save { background: #0284c7; color: #fff; }
+        .btn-next-heat { background: #f59e0b; color: #000; font-weight: 800; font-size: 14px; }
         .btn-del { background: #454d5e; color: #ccc; }
         .btn-upload { background: #334155; color: #fff; border: 1px dashed #64748b; }
         .btn-toggle-off { background: #475569; color: #fff; }
-        .btn-toggle-on { background: #16a34a; color: #fff; box-shadow: 0 0 12px rgba(22, 163, 74, 0.6); }
+        .btn-toggle-on { background: #16a34a; color: #fff; }
         .btn-obs { background: #8e24aa; color: #fff; margin-left: auto; }
         .obs-full-cover { display: none; width: 100%; max-width: 960px; border-radius: 12px; overflow: hidden; border: 2px solid #0284c7; }
         .obs-full-cover img { width: 100%; height: auto; display: block; max-height: 85vh; object-fit: contain; }
@@ -45,7 +50,7 @@
         .btn-reset-sw { background: #dc2626; color: #fff; font-size: 18px; padding: 12px 24px; }
         .judge-lane-card { display: flex; justify-content: space-between; align-items: center; background: #0f172a; padding: 14px 18px; border-radius: 10px; margin-bottom: 10px; border: 1px solid #334155; gap: 10px; flex-wrap: wrap; }
         .btn-finish { background: #0284c7; color: #fff; font-size: 16px; padding: 10px 20px; font-weight: 700; }
-        .scoreboard { width: 100%; max-width: 960px; border-collapse: collapse; background: rgba(15, 23, 42, 0.92); border-radius: 12px; overflow: hidden; box-shadow: 0 8px 25px rgba(0,0,0,0.5); border: 2px solid #0284c7; }
+        .scoreboard { width: 100%; max-width: 960px; border-collapse: collapse; background: rgba(15, 23, 42, 0.92); border-radius: 12px; overflow: hidden; border: 2px solid #0284c7; }
         .scoreboard th { background: linear-gradient(90deg, #0284c7, #0369a1); padding: 12px 16px; text-align: left; font-size: 15px; text-transform: uppercase; }
         .scoreboard td { padding: 12px 16px; border-bottom: 1px solid rgba(255,255,255,0.1); font-size: 18px; font-weight: 600; }
         .lane-badge { display: inline-block; background: #0284c7; color: #fff; width: 28px; height: 28px; line-height: 28px; text-align: center; border-radius: 50%; font-size: 14px; font-weight: 700; }
@@ -63,21 +68,32 @@
     <button type="button" class="tab-btn" id="tabJudgeBtn" onclick="switchTab('judge')">⏱️ Таймер-судья (замер времени)</button>
     <button type="button" class="btn-obs" onclick="toggleObsMode()">Режим эфира (OBS)</button>
 </div>
-
+<div class="distance-banner" id="distanceBanner"></div>
 <div class="obs-clock-bar" id="obsClockBar">
-    <div class="clock-item">
-        <span class="clock-label">🕒 Время:</span>
-        <span class="clock-digits" id="liveClock">00:00:00</span>
-    </div>
-    <div class="clock-item">
-        <span class="clock-label">⏱️ Заплыв:</span>
-        <span class="timer-digits" id="obsStopwatch">00:00.00</span>
+    <div class="clock-item"><span class="clock-label">🕒 Время:</span><span class="clock-digits" id="liveClock">00:00:00</span></div>
+    <div class="clock-item"><span class="clock-label">⏱️ Заплыв:</span><span class="timer-digits" id="obsStopwatch">00:00.00</span></div>
+</div>
+<div class="countdown-admin-bar" id="countdownBar">
+    <span class="countdown-text" id="countdownText">⏳ 5-е место определено! Осталось 20 сек...</span>
+    <div style="display:flex; gap:8px;">
+        <button type="button" class="btn-next-heat" onclick="nextHeat()">⏭ Следующий заплыв сейчас</button>
+        <button type="button" class="btn-del" onclick="cancelEditCountdown()">Отменить</button>
     </div>
 </div>
-
 <div id="mainView">
     <div class="admin-panel">
         <div class="admin-left">
+            <div class="heat-bar" id="heatBar">
+                <span style="font-weight:800; color:#38bdf8;" id="heatCounterText">Заплыв 1 из 1</span>
+                <div style="display:flex; gap:8px;">
+                    <button type="button" class="btn-del" onclick="prevHeat()">⏮ Пред. заплыв</button>
+                    <button type="button" class="btn-next-heat" onclick="nextHeat()">⏭ Следующий заплыв</button>
+                </div>
+            </div>
+            <div class="panel-row">
+                <input type="text" id="distanceInput" placeholder="Дистанция (напр. 50 м вольный стиль • Заплыв 1)" style="flex:1; min-width:250px;" onkeydown="if(event.key==='Enter') saveDistance()">
+                <button type="button" class="btn-save" onclick="saveDistance()">🏊 Дистанция</button>
+            </div>
             <div class="panel-row">
                 <input type="number" id="laneInput" placeholder="Дор." style="width: 70px;" min="1" max="20">
                 <input type="text" id="nameInput" placeholder="ФИО пловца / Команда" style="width: 220px;" onkeydown="if(event.key==='Enter') addSwimmer()">
@@ -85,14 +101,8 @@
                 <button type="button" class="btn-del" onclick="resetAll()">Сбросить время</button>
             </div>
             <div class="panel-row" style="border-top: 1px solid #2e374d; padding-top: 10px;">
-                <label class="file-btn btn-upload">
-                    📄 Протокол (.csv/.txt)
-                    <input type="file" id="protocolFile" accept=".csv,.txt" style="display:none" onchange="uploadProtocol(this)">
-                </label>
-                <label class="file-btn btn-upload">
-                    🖼️ Загрузить обложку
-                    <input type="file" id="coverFile" accept="image/*" style="display:none" onchange="uploadCover(this)">
-                </label>
+                <label class="file-btn btn-upload">📄 Протокол (.pdf/.csv/.txt)<input type="file" id="protocolFile" accept=".pdf,.csv,.txt" style="display:none" onchange="uploadProtocol(this)"></label>
+                <label class="file-btn btn-upload">🖼️ Обложка<input type="file" id="coverFile" accept="image/*" style="display:none" onchange="uploadCover(this)"></label>
                 <button type="button" id="coverToggleBtn" class="btn-toggle-off" onclick="toggleCover()">🎬 Показать обложку в эфире</button>
                 <button type="button" id="clockToggleBtn" class="btn-toggle-on" onclick="toggleClock()">🕒 Часы: ВКЛ</button>
                 <button type="button" id="sortToggleBtn" class="btn-toggle-off" onclick="toggleSortMode()">⇅ По дорожкам</button>
@@ -104,25 +114,12 @@
             <div id="coverStatusBadge" class="live-status-text status-off">В ЭФИРЕ: ТАБЛИЦА</div>
         </div>
     </div>
-
-    <div class="obs-full-cover" id="obsCoverBox">
-        <img id="obsCoverImg" src="" alt="Обложка соревнований">
-    </div>
-
+    <div class="obs-full-cover" id="obsCoverBox"><img id="obsCoverImg" src="" alt="Обложка"></div>
     <table class="scoreboard" id="scoreTable">
-        <thead>
-            <tr>
-                <th style="width: 65px;">Дор.</th>
-                <th>Участник</th>
-                <th style="width: 140px; text-align: center;">Время</th>
-                <th style="width: 130px; text-align: center;">Место</th>
-                <th class="action-col" style="width: 230px;">Управление</th>
-            </tr>
-        </thead>
+        <thead><tr><th style="width: 65px;">Дор.</th><th>Участник</th><th style="width: 140px; text-align: center;">Время</th><th style="width: 130px; text-align: center;">Место</th><th class="action-col" style="width: 230px;">Управление</th></tr></thead>
         <tbody id="tableBody"></tbody>
     </table>
 </div>
-
 <div id="judgeView" style="display:none;">
     <div class="judge-box">
         <div class="big-stopwatch" id="judgeStopwatch">00:00.00</div>
@@ -130,6 +127,7 @@
             <button type="button" class="btn-start" onclick="startStopwatch()">▶ Старт заплыва</button>
             <button type="button" class="btn-pause" onclick="pauseStopwatch()">⏸ Пауза</button>
             <button type="button" class="btn-reset-sw" onclick="resetStopwatch()">↺ Сброс таймера</button>
+            <button type="button" class="btn-next-heat" onclick="nextHeat()">⏭ Следующий заплыв</button>
         </div>
         <h3 style="margin: 0 0 12px 0; color: #94a3b8; font-size: 15px; text-transform: uppercase;">Фиксация финиша по дорожкам:</h3>
         <div id="judgeLanesList"></div>
@@ -138,20 +136,15 @@
 <script>
     const isObs = new URLSearchParams(window.location.search).get('obs') === '1';
     if (isObs) document.body.classList.add('obs-mode');
-
-    let appState = { show_cover: false, cover_url: '', show_clock: true, sort_by_place: false, timer_running: false, timer_start: 0, timer_elapsed: 0, swimmers: [] };
+    let appState = { distance: '', show_cover: false, cover_url: '', show_clock: true, sort_by_place: false, timer_running: false, timer_start: 0, timer_elapsed: 0, edit_deadline: 0, fifth_triggered: false, heats: [], current_heat_index: 0, swimmers: [] };
     let isSaving = false;
 
     function parseTimeToMs(str) {
         if (!str || str === '—') return Infinity;
         const clean = str.trim().replace(',', '.');
         const parts = clean.split(':');
-        if (parts.length === 3) {
-            return (parseFloat(parts[0]) || 0) * 60000 + (parseFloat(parts[1]) || 0) * 1000 + (parseFloat(parts[2]) || 0) * 10;
-        }
-        if (parts.length === 2) {
-            return (parseFloat(parts[0]) || 0) * 60000 + (parseFloat(parts[1]) || 0) * 1000;
-        }
+        if (parts.length === 3) return (parseFloat(parts[0]) || 0) * 60000 + (parseFloat(parts[1]) || 0) * 1000 + (parseFloat(parts[2]) || 0) * 10;
+        if (parts.length === 2) return (parseFloat(parts[0]) || 0) * 60000 + (parseFloat(parts[1]) || 0) * 1000;
         const val = parseFloat(clean);
         return isNaN(val) ? Infinity : val * 1000;
     }
@@ -159,9 +152,7 @@
     function calculatePlaces(swimmers) {
         const valid = swimmers.map(s => ({ id: s.id, ms: parseTimeToMs(s.time) })).filter(i => i.ms !== Infinity).sort((a, b) => a.ms - b.ms);
         const map = {};
-        valid.forEach((item, idx) => {
-            map[item.id] = (idx > 0 && item.ms === valid[idx - 1].ms) ? map[valid[idx - 1].id] : (idx + 1);
-        });
+        valid.forEach((item, idx) => { map[item.id] = (idx > 0 && item.ms === valid[idx - 1].ms) ? map[valid[idx - 1].id] : (idx + 1); });
         return map;
     }
 
@@ -199,15 +190,79 @@
         const formatted = formatMs(getCurrentElapsed());
         document.getElementById('obsStopwatch').innerText = formatted;
         document.getElementById('judgeStopwatch').innerText = formatted;
-    }, 40);
 
+        const bar = document.getElementById('countdownBar');
+        const txt = document.getElementById('countdownText');
+        const deadline = Number(appState.edit_deadline) || 0;
+        if (deadline > 0) {
+            const leftSec = Math.ceil((deadline - Date.now()) / 1000);
+            if (leftSec > 0) {
+                bar.style.display = 'flex';
+                txt.innerText = `⏳ 5-е место определено! Осталось ${leftSec} сек на правку участников...`;
+            } else {
+                bar.style.display = 'none';
+                appState.edit_deadline = 0;
+                if (Array.isArray(appState.heats) && (appState.current_heat_index + 1) < appState.heats.length) {
+                    loadHeatByIndex(appState.current_heat_index + 1);
+                } else {
+                    saveAndRender();
+                }
+            }
+        } else {
+            bar.style.display = 'none';
+        }
+    }, 100);
+    function loadHeatByIndex(idx) {
+        if (!Array.isArray(appState.heats) || !appState.heats[idx]) return;
+        if (appState.heats[appState.current_heat_index]) {
+            appState.heats[appState.current_heat_index].swimmers = appState.swimmers;
+            appState.heats[appState.current_heat_index].title = appState.distance;
+        }
+        appState.current_heat_index = idx;
+        appState.distance = appState.heats[idx].title || `Заплыв ${idx + 1}`;
+        appState.swimmers = JSON.parse(JSON.stringify(appState.heats[idx].swimmers || []));
+        appState.edit_deadline = 0;
+        appState.fifth_triggered = false;
+        appState.timer_running = false;
+        appState.timer_start = 0;
+        appState.timer_elapsed = 0;
+        saveAndRender();
+    }
+
+    function nextHeat() {
+        if (!Array.isArray(appState.heats) || appState.heats.length === 0) { alert('Сначала загрузите протокол со списком заплывов!'); return; }
+        if (appState.current_heat_index + 1 >= appState.heats.length) { alert('Это последний заплыв в протоколе!'); return; }
+        loadHeatByIndex(appState.current_heat_index + 1);
+    }
+
+    function prevHeat() {
+        if (!Array.isArray(appState.heats) || appState.current_heat_index <= 0) return;
+        loadHeatByIndex(appState.current_heat_index - 1);
+    }
+
+    function checkFifthPlaceTrigger() {
+        const places = Object.values(calculatePlaces(appState.swimmers || []));
+        const hasFifth = places.some(p => p >= 5);
+        if (hasFifth && !appState.fifth_triggered) {
+            appState.fifth_triggered = true;
+            appState.edit_deadline = Date.now() + 20000;
+        } else if (!hasFifth) {
+            appState.fifth_triggered = false;
+            appState.edit_deadline = 0;
+        }
+    }
+
+    function cancelEditCountdown() { appState.edit_deadline = 0; saveAndRender(); }
+    function saveDistance() { appState.distance = document.getElementById('distanceInput').value.trim(); saveAndRender(); }
     function startStopwatch() { if (!appState.timer_running) { appState.timer_running = true; appState.timer_start = Date.now(); saveAndRender(); } }
     function pauseStopwatch() { if (appState.timer_running) { appState.timer_elapsed = getCurrentElapsed(); appState.timer_running = false; appState.timer_start = 0; saveAndRender(); } }
     function resetStopwatch() { appState.timer_running = false; appState.timer_start = 0; appState.timer_elapsed = 0; saveAndRender(); }
-    function recordFinish(id) { const item = appState.swimmers.find(s => s.id === id); if (item) { item.time = formatMs(getCurrentElapsed()); saveAndRender(); } }
+    function recordFinish(id) { const item = appState.swimmers.find(s => s.id === id); if (item) { item.time = formatMs(getCurrentElapsed()); checkFifthPlaceTrigger(); saveAndRender(); } }
 
     async function loadData() {
-        if (isSaving || (document.activeElement && document.activeElement.classList.contains('time-input'))) return;
+        if (isSaving) return;
+        const activeId = document.activeElement ? document.activeElement.id : '';
+        if (activeId === 'distanceInput' || (document.activeElement && document.activeElement.classList.contains('time-input'))) return;
         try {
             const res = await fetch('api.php?t=' + Date.now());
             const data = await res.json();
@@ -225,6 +280,19 @@
     }
     function render() {
         const obsModeActive = document.body.classList.contains('obs-mode');
+        const distBanner = document.getElementById('distanceBanner');
+        const distInput = document.getElementById('distanceInput');
+        if (document.activeElement !== distInput) distInput.value = appState.distance || '';
+        if (appState.distance && appState.distance.trim() !== '') { distBanner.style.display = 'block'; distBanner.innerText = '🏊 ' + appState.distance; }
+        else { distBanner.style.display = 'none'; }
+
+        const heatBar = document.getElementById('heatBar');
+        const heatText = document.getElementById('heatCounterText');
+        if (Array.isArray(appState.heats) && appState.heats.length > 0) {
+            heatBar.style.display = 'flex';
+            heatText.innerText = `📋 Протокол: Заплыв ${(appState.current_heat_index || 0) + 1} из ${appState.heats.length}`;
+        } else { heatBar.style.display = 'none'; }
+
         const clockBar = document.getElementById('obsClockBar');
         const clockBtn = document.getElementById('clockToggleBtn');
         const showClock = appState.show_clock !== false;
@@ -246,26 +314,17 @@
         const coverBtn = document.getElementById('coverToggleBtn');
 
         if (appState.cover_url) {
-            previewImg.src = appState.cover_url;
-            previewImg.style.display = 'block';
-            noCoverPh.style.display = 'none';
-            obsCoverImg.src = appState.cover_url;
+            previewImg.src = appState.cover_url; previewImg.style.display = 'block';
+            noCoverPh.style.display = 'none'; obsCoverImg.src = appState.cover_url;
         }
-
         const coverActive = Boolean(appState.show_cover && appState.cover_url);
         coverBtn.className = coverActive ? 'btn-toggle-on' : 'btn-toggle-off';
         coverBtn.innerText = coverActive ? '🔴 В эфире ОБЛОЖКА (Вернуть таблицу)' : '🎬 Показать обложку в эфире';
         statusBadge.className = coverActive ? 'live-status-text status-on' : 'live-status-text status-off';
         statusBadge.innerText = coverActive ? '🔴 СЕЙЧАС В ЭФИРЕ ОБЛОЖКА' : 'В ЭФИРЕ: ТАБЛИЦА';
 
-        // В режиме OBS скрываем таблицу и показываем большую обложку; в пульте судьи таблица всегда открыта!
-        if (obsModeActive && coverActive) {
-            obsCoverBox.style.display = 'block';
-            scoreTable.style.display = 'none';
-        } else {
-            obsCoverBox.style.display = 'none';
-            scoreTable.style.display = 'table';
-        }
+        if (obsModeActive && coverActive) { obsCoverBox.style.display = 'block'; scoreTable.style.display = 'none'; distBanner.style.display = 'none'; }
+        else { obsCoverBox.style.display = 'none'; scoreTable.style.display = 'table'; }
 
         const swimmers = appState.swimmers || [];
         const placeMap = calculatePlaces(swimmers);
@@ -308,21 +367,26 @@
     function toggleSortMode() { appState.sort_by_place = !appState.sort_by_place; saveAndRender(); }
     function toggleClock() { appState.show_clock = !(appState.show_clock !== false); saveAndRender(); }
     async function uploadCover(input) { if (!input.files || !input.files[0]) return; isSaving = true; const fd = new FormData(); fd.append('cover', input.files[0]); const res = await fetch('api.php', { method: 'POST', body: fd }); appState = await res.json(); input.value = ''; isSaving = false; render(); }
-    async function uploadProtocol(input) { if (!input.files || !input.files[0]) return; isSaving = true; const fd = new FormData(); fd.append('protocol', input.files[0]); const res = await fetch('api.php', { method: 'POST', body: fd }); appState = await res.json(); input.value = ''; isSaving = false; render(); }
+    async function uploadProtocol(input) {
+        if (!input.files || !input.files[0]) return;
+        isSaving = true; const fd = new FormData(); fd.append('protocol', input.files[0]);
+        const res = await fetch('api.php', { method: 'POST', body: fd });
+        appState = await res.json(); input.value = ''; isSaving = false;
+        if (!appState.heats || appState.heats.length === 0) alert('Не удалось распознать участников в файле.');
+        render();
+    }
     function toggleCover() { if (!appState.cover_url) { alert('Сначала загрузите обложку!'); return; } appState.show_cover = !appState.show_cover; saveAndRender(); }
     function addSwimmer() {
         if (!Array.isArray(appState.swimmers)) appState.swimmers = [];
-        const nameInput = document.getElementById('nameInput');
-        const laneInput = document.getElementById('laneInput');
-        const name = nameInput.value.trim();
-        if (!name) { nameInput.focus(); return; }
+        const nameInput = document.getElementById('nameInput'); const laneInput = document.getElementById('laneInput');
+        const name = nameInput.value.trim(); if (!name) { nameInput.focus(); return; }
         const maxLane = appState.swimmers.reduce((max, s) => Math.max(max, Number(s.lane) || 0), 0);
         appState.swimmers.push({ id: Date.now(), lane: parseInt(laneInput.value) || (maxLane + 1), name, time: '—' });
         nameInput.value = ''; laneInput.value = ''; saveAndRender();
     }
-    function updateTime(id) { const input = document.getElementById('time-' + id); const item = appState.swimmers.find(s => s.id === id); if (item && input) { item.time = input.value.trim() || '—'; input.blur(); saveAndRender(); } }
-    function removeSwimmer(id) { appState.swimmers = appState.swimmers.filter(s => s.id !== id); saveAndRender(); }
-    function resetAll() { if (confirm('Очистить время и места всем участникам?')) { appState.swimmers.forEach(s => { s.time = '—'; }); saveAndRender(); } }
+    function updateTime(id) { const input = document.getElementById('time-' + id); const item = appState.swimmers.find(s => s.id === id); if (item && input) { item.time = input.value.trim() || '—'; input.blur(); checkFifthPlaceTrigger(); saveAndRender(); } }
+    function removeSwimmer(id) { appState.swimmers = appState.swimmers.filter(s => s.id !== id); checkFifthPlaceTrigger(); saveAndRender(); }
+    function resetAll() { if (confirm('Очистить время и места всем участникам?')) { appState.swimmers.forEach(s => { s.time = '—'; }); appState.fifth_triggered = false; appState.edit_deadline = 0; saveAndRender(); } }
     function toggleObsMode() { document.body.classList.toggle('obs-mode'); render(); }
 
     loadData();
