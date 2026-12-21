@@ -406,7 +406,7 @@
                     playCarHorn();
                     if (!appState.timer_running && !isObs && !isScreen) {
                         appState.timer_running = true;
-                        appState.timer_start = Date.now();
+                        appState.timer_start = rcStart + 3000;
                         appState.timer_elapsed = 0;
                         saveAndRender();
                     }
@@ -550,11 +550,12 @@
     }
 
     function triggerRaceCountdown() {
-        getAudioCtx(); // Активируем звук по клику пользователя
+        getAudioCtx();
+        const now = Date.now();
         appState.timer_running = false;
         appState.timer_elapsed = 0;
         appState.timer_start = 0;
-        appState.race_countdown_start = Date.now();
+        appState.race_countdown_start = now;
         saveAndRender();
     }
 
