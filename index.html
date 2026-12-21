@@ -142,8 +142,10 @@
     </style>
 </head>
 <body>
-<div class="race-start-overlay" id="raceStartOverlay">
-    <div class="race-start-number" id="raceStartText">3</div>
+<div class="race-start-overlay" id="raceStartOverlay" style="position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;background:rgba(6,9,17,0.8);pointer-events:none;">
+    <div id="raceStartText" style="font-size:130px;font-weight:900;color:#fbbf24;text-shadow:0 0 40px rgba(251,191,36,0.9),0 8px 25px #000;text-transform:uppercase;text-align:center;">НА СТАРТ!</div>
+</div>
+
 </div>
 
 <div class="nav-tabs">
@@ -202,7 +204,7 @@
                 <input type="text" id="nameInput" placeholder="Фамилия Имя участника" style="width: 210px;" onkeydown="if(event.key==='Enter') addSwimmer()">
                 <input type="text" id="teamInput" placeholder="Команда (для эстафет)" style="width: 190px; display:none;" onkeydown="if(event.key==='Enter') addSwimmer()">
                 <button type="button" class="btn-add" onclick="addSwimmer()">+ Добавить</button>
-                <button type="button" class="btn-start" style="font-size:13px; padding:8px 12px;" onclick="triggerRaceCountdown()">📣 Старт 3-2-1-Гудок</button>
+                <button type="button" class="btn-start" style="font-size:13px;padding:8px 12px;background:#eab308;color:#000;" onclick="triggerSwimStart()">📣 На старт! + Гудок</button>
                 <button type="button" class="btn-del" onclick="resetAll()">Сбросить время</button>
             </div>
             <div class="panel-row" style="border-top: 1px solid #2e374d; padding-top: 10px;">
@@ -233,7 +235,7 @@
     <div class="judge-box">
         <div class="big-stopwatch" id="judgeStopwatch">00:00.00</div>
         <div class="sw-controls">
-            <button type="button" class="btn-start" style="background:#eab308; color:#000;" onclick="triggerRaceCountdown()">📣 Отсчёт 3-2-1 + Гудок</button>
+            <button type="button" class="btn-start" style="background:#eab308;color:#000;" onclick="triggerSwimStart()">📣 На старт! + Гудок</button>
             <button type="button" class="btn-start" onclick="startStopwatch()">▶ Старт заплыва</button>
             <button type="button" class="btn-pause" onclick="pauseStopwatch()">⏸ Пауза</button>
             <button type="button" class="btn-reset-sw" onclick="resetStopwatch()">↺ Сброс таймера</button>
@@ -375,51 +377,39 @@
         document.getElementById('judgeStopwatch').innerText = formatted;
 
         
-        // Проверка стартового отсчёта 3 - 2 - 1 - НАЧАЛИ!!!
-        const rcStart = Number(appState.race_countdown_start) || 0;
-        const rcOverlay = document.getElementById('raceStartOverlay');
-        const rcText = document.getElementById('raceStartText');
-        if (rcStart > 0 && rcOverlay && rcText) {
-            const diff = Date.now() - rcStart;
-            const stepKeyBase = String(rcStart) + '_';
-            if (diff < 1000) {
-                rcOverlay.style.display = 'flex';
-                rcText.className = 'race-start-number';
-                if (rcText.innerText !== '3') rcText.innerText = '3';
-                if (lastPlayedStep !== stepKeyBase + '3') { lastPlayedStep = stepKeyBase + '3'; playCountdownBeep(520, 0.22); }
-            } else if (diff < 2000) {
-                rcOverlay.style.display = 'flex';
-                rcText.className = 'race-start-number';
-                if (rcText.innerText !== '2') rcText.innerText = '2';
-                if (lastPlayedStep !== stepKeyBase + '2') { lastPlayedStep = stepKeyBase + '2'; playCountdownBeep(520, 0.22); }
-            } else if (diff < 3000) {
-                rcOverlay.style.display = 'flex';
-                rcText.className = 'race-start-number';
-                if (rcText.innerText !== '1') rcText.innerText = '1';
-                if (lastPlayedStep !== stepKeyBase + '1') { lastPlayedStep = stepKeyBase + '1'; playCountdownBeep(620, 0.25); }
-            } else if (diff < 4300) {
-                rcOverlay.style.display = 'flex';
-                rcText.className = 'race-start-number race-start-go';
-                if (rcText.innerText !== 'НАЧАЛИ!!!') rcText.innerText = 'НАЧАЛИ!!!';
-                if (lastPlayedStep !== stepKeyBase + 'GO') {
-                    lastPlayedStep = stepKeyBase + 'GO';
-                    playCarHorn();
+        
+        const sStart = Number(appState.swim_start_ts) || 0;
+        const sOverlay = document.getElementById('raceStartOverlay');
+        const sText = document.getElementById('raceStartText');
+        if (sStart > 0 && sOverlay && sText) {
+            const diff = Date.now() - sStart;
+            if (diff < 1500) {
+                sOverlay.style.display = 'flex';
+                sText.innerText = 'НА СТАРТ!';
+                sText.style.color = '#fbbf24';
+            } else if (diff < 2600) {
+                sOverlay.style.display = 'flex';
+                sText.innerText = 'СТАРТ!';
+                sText.style.color = '#4ade80';
+                if (lastSwimStartHandled !== sStart) {
+                    lastSwimStartHandled = sStart;
+                    playHornSound();
                     if (!appState.timer_running && !isObs && !isScreen) {
                         appState.timer_running = true;
-                        appState.timer_start = rcStart + 3000;
+                        appState.timer_start = sStart + 1500;
                         appState.timer_elapsed = 0;
                         saveAndRender();
                     }
                 }
             } else {
-                rcOverlay.style.display = 'none';
-                if (appState.race_countdown_start && !isObs && !isScreen) {
-                    appState.race_countdown_start = 0;
+                sOverlay.style.display = 'none';
+                if (appState.swim_start_ts && !isObs && !isScreen) {
+                    appState.swim_start_ts = 0;
                     saveAndRender();
                 }
             }
-        } else if (rcOverlay) {
-            rcOverlay.style.display = 'none';
+        } else if (sOverlay) {
+            sOverlay.style.display = 'none';
         }
 
         const bar = document.getElementById('countdownBar');
@@ -492,70 +482,54 @@
     function cancelEditCountdown() { appState.edit_deadline = 0; saveAndRender(); }
     function saveDistance() { appState.distance = document.getElementById('distanceInput').value.trim(); syncCurrentHeatToArray(); saveAndRender(); }
     
-    // Синтезатор автомобильного гудка (двухтональный клаксон) и бипов отсчёта
-    let audioCtx = null;
-    let lastPlayedStep = '';
+    
+    let swimAudioCtx = null;
+    let lastSwimStartHandled = 0;
 
-    function getAudioCtx() {
-        if (!audioCtx) {
-            const Ctx = window.AudioContext || window.webkitAudioContext;
-            if (Ctx) audioCtx = new Ctx();
-        }
-        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
-        return audioCtx;
-    }
-
-    function playCountdownBeep(freq, duration) {
+    function playHornSound() {
         try {
-            const ctx = getAudioCtx();
-            if (!ctx) return;
-            const osc = ctx.createOscillator();
-            const gain = ctx.createGain();
-            osc.type = 'sine';
-            osc.frequency.setValueAtTime(freq, ctx.currentTime);
-            gain.gain.setValueAtTime(0.35, ctx.currentTime);
-            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
-            osc.connect(gain);
-            gain.connect(ctx.destination);
-            osc.start();
-            osc.stop(ctx.currentTime + duration);
-        } catch (e) {}
-    }
+            if (!swimAudioCtx) {
+                const Ctx = window.AudioContext || window.webkitAudioContext;
+                if (Ctx) swimAudioCtx = new Ctx();
+            }
+            if (swimAudioCtx && swimAudioCtx.state === 'suspended') swimAudioCtx.resume();
+            if (!swimAudioCtx) return;
 
-    function playCarHorn() {
-        try {
-            const ctx = getAudioCtx();
-            if (!ctx) return;
-            const now = ctx.currentTime;
-            // Две характерные частоты автомобильного гудка (фа-диез + ля-диез / 410 Гц и 515 Гц)
+            const now = swimAudioCtx.currentTime;
             [410, 515].forEach(freq => {
-                const osc = ctx.createOscillator();
-                const filter = ctx.createBiquadFilter();
-                const gain = ctx.createGain();
+                const osc = swimAudioCtx.createOscillator();
+                const filter = swimAudioCtx.createBiquadFilter();
+                const gain = swimAudioCtx.createGain();
                 osc.type = 'sawtooth';
                 osc.frequency.setValueAtTime(freq, now);
                 filter.type = 'lowpass';
                 filter.frequency.setValueAtTime(1600, now);
                 gain.gain.setValueAtTime(0.01, now);
-                gain.gain.linearRampToValueAtTime(0.45, now + 0.04);
-                gain.gain.setValueAtTime(0.45, now + 0.75);
+                gain.gain.linearRampToValueAtTime(0.5, now + 0.04);
+                gain.gain.setValueAtTime(0.5, now + 0.75);
                 gain.gain.exponentialRampToValueAtTime(0.001, now + 0.95);
                 osc.connect(filter);
                 filter.connect(gain);
-                gain.connect(ctx.destination);
+                gain.connect(swimAudioCtx.destination);
                 osc.start(now);
                 osc.stop(now + 0.96);
             });
-        } catch (e) {}
+        } catch (e) { console.error(e); }
     }
 
-    function triggerRaceCountdown() {
-        getAudioCtx();
+    function triggerSwimStart() {
+        // Активируем звук по клику
+        if (!swimAudioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (Ctx) swimAudioCtx = new Ctx();
+        }
+        if (swimAudioCtx && swimAudioCtx.state === 'suspended') swimAudioCtx.resume();
+
         const now = Date.now();
         appState.timer_running = false;
         appState.timer_elapsed = 0;
         appState.timer_start = 0;
-        appState.race_countdown_start = now;
+        appState.swim_start_ts = now;
         saveAndRender();
     }
 
