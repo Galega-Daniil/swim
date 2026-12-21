@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Старт заплыва — Полноэкранный оверлей (OBS / Экран)</title>
+    <style>
+        * { box-sizing: border-box; font-family: 'Segoe UI', Roboto, Arial, sans-serif; margin: 0; padding: 0; }
+        html, body {
+            width: 100vw; height: 100vh; overflow: hidden;
+            background: transparent;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .fullscreen-stage {
+            position: fixed; inset: 0;
+            display: none; flex-direction: column; align-items: center; justify-content: center;
+            background: radial-gradient(circle at center, rgba(15, 23, 42, 0.94) 0%, rgba(2, 6, 23, 0.98) 100%);
+            z-index: 9999; text-align: center; padding: 30px;
+        }
+        .stage-word {
+            font-size: 16vw; font-weight: 900; line-height: 1.05;
+            text-transform: uppercase; letter-spacing: 6px;
+            animation: zoomBurst 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .word-ready {
+            color: #fbbf24;
+            text-shadow: 0 0 60px rgba(251, 191, 36, 0.9), 0 12px 35px #000;
+        }
+        .word-go {
+            color: #4ade80;
+            text-shadow: 0 0 70px rgba(74, 222, 128, 0.95), 0 12px 35px #000;
+        }
+        .stage-sub {
+            margin-top: 24px; font-size: 3.2vw; font-weight: 800;
+            color: #e2e8f0; text-transform: uppercase; letter-spacing: 2px;
+        }
+        @keyframes zoomBurst {
+            0% { transform: scale(0.3); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+    <div class="fullscreen-stage" id="stageBox">
+        <div class="stage-word word-ready" id="stageWord">НА СТАРТ!</div>
+        <div class="stage-sub" id="stageSub"></div>
+    </div>
+
+    <script>
+        let currentStartTs = 0;
+        let currentDistance = '';
+        let lastVoiceTs = 0;
+        let lastHornTs = 0;
+        let audioCtx = null;
+
+        function speakReady() {
+            try {
+                if ('speechSynthesis' in window) {
+                    window.speechSynthesis.cancel();
+                    const u = new SpeechSynthesisUtterance('На старт!');
+                    u.lang = 'ru-RU';
+                    u.rate = 1.05;
+                    window.speechSynthesis.speak(u);
+                }
+            } catch (e) {}
+        }
+
+        function playHorn() {
+            try {
+                if (!audioCtx) {
+                    const Ctx = window.AudioContext || window.webkitAudioContext;
+                    if (Ctx) audioCtx = new Ctx();
+                }
+                if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+                if (!audioCtx) return;
+
+                const now = audioCtx.currentTime;
+                [410, 515].forEach(freq => {
+                    const osc = audioCtx.createOscillator();
+                    const filter = audioCtx.createBiquadFilter();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(freq, now);
+                    filter.type = 'lowpass';
+                    filter.frequency.setValueAtTime(1600, now);
+                    gain.gain.setValueAtTime(0.01, now);
+                    gain.gain.linearRampToValueAtTime(0.55, now + 0.04);
+                    gain.gain.setValueAtTime(0.55, now + 0.8);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 1.0);
+                    osc.connect(filter);
+                    filter.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now);
+                    osc.stop(now + 1.02);
+                });
+            } catch (e) {}
+        }
+
+        async function pollState() {
+            try {
+                const res = await fetch('api.php?t=' + Date.now());
+                const data = await res.json();
+                if (data) {
+                    currentStartTs = Number(data.swim_start_ts) || 0;
+                    currentDistance = data.distance || '';
+                }
+            } catch (e) {}
+        }
+
+        setInterval(() => {
+            const box = document.getElementById('stageBox');
+            const word = document.getElementById('stageWord');
+            const sub = document.getElementById('stageSub');
+
+            if (currentStartTs > 0) {
+                const diff = Date.now() - currentStartTs;
+                if (diff >= 0 && diff < 1500) {
+                    box.style.display = 'flex';
+                    sub.innerText = currentDistance;
+                    if (word.innerText !== 'НА СТАРТ!') {
+                        word.innerText = 'НА СТАРТ!';
+                        word.className = 'stage-word word-ready';
+                    }
+                    if (lastVoiceTs !== currentStartTs) {
+                        lastVoiceTs = currentStartTs;
+                        speakReady();
+                    }
+                } else if (diff >= 1500 && diff < 2900) {
+                    box.style.display = 'flex';
+                    sub.innerText = currentDistance;
+                    if (word.innerText !== 'НАЧАЛИ!!!') {
+                        word.innerText = 'НАЧАЛИ!!!';
+                        word.className = 'stage-word word-go';
+                    }
+                    if (lastHornTs !== currentStartTs) {
+                        lastHornTs = currentStartTs;
+                        playHorn();
+                    }
+                } else {
+                    box.style.display = 'none';
+                }
+            } else {
+                box.style.display = 'none';
+            }
+        }, 40);
+
+        pollState();
+        setInterval(pollState, 250);
+    </script>
+</body>
+</html>
