@@ -101,6 +101,7 @@
 <div class="nav-tabs">
     <button type="button" class="tab-btn active" id="tabMainBtn" onclick="switchTab('main')">📊 Табло и управление</button>
     <button type="button" class="tab-btn" id="tabJudgeBtn" onclick="switchTab('judge')">⏱️ Таймер-судья (2 заплыва)</button>
+    <button type="button" class="tab-btn" id="tabTimingBtn" onclick="switchTab('timing')">📡 Хронометраж</button>
     <div style="margin-left:auto; display:flex; gap:8px; flex-wrap:wrap;">
         <a href="?screen=1" target="_blank" class="btn-screen">🖥️ Табло на экран (ТВ)</a>
         <a href="?obs=1" target="_blank" class="btn-obs">🎥 Версия для OBS</a>
@@ -192,6 +193,38 @@
         </table>
     </div>
 </div>
+
+<div id="timingView" style="display:none;">
+    <div class="judge-box">
+        <h2 style="margin-top:0; color:#38bdf8;">📡 Интеграция с системами хронометража</h2>
+        <p style="color:#94a3b8; font-size:14px;">Выберите оборудование бассейна для автоматического приёма стартового импульса и касаний финишных щитов:</p>
+        <div class="panel-row" style="margin-bottom:15px;">
+            <select id="vendorSelect" class="heat-select" onchange="updateTimingVendor()" style="max-width:340px; font-size:15px; padding:10px;">
+                <option value="ALGE">ALGE-Timing (Timy / TdC 8001 / SwimTime)</option>
+                <option value="Omega">Swiss Timing / OMEGA (ARES 21 / Quantum)</option>
+                <option value="Colorado">Colorado Time Systems (System 5 / System 6)</option>
+                <option value="Daktronics">Daktronics (OmniSport 2000)</option>
+                <option value="Macsha">Macsha (One4All / RFID)</option>
+                <option value="Seiko">Seiko (Swim Timing System)</option>
+            </select>
+            <select id="connModeSelect" class="heat-select" onchange="updateTimingCmd()">
+                <option value="serial">Кабель RS-232 / USB-COM</option>
+                <option value="udp">Сеть UDP (Wi-Fi / Ethernet)</option>
+                <option value="demo">Тестовая симуляция (без железа)</option>
+            </select>
+            <input type="text" id="connPortInput" value="COM3" placeholder="COM3 или /dev/ttyUSB0 или 5000" style="width:190px;" oninput="updateTimingCmd()">
+        </div>
+        <div style="background:#0f172a; border:1px solid #0284c7; border-radius:8px; padding:14px; margin-bottom:15px;">
+            <div style="font-size:12px; color:#94a3b8; text-transform:uppercase; font-weight:700; margin-bottom:6px;">Команда запуска шлюза на ПК с подключённым хронометражом:</div>
+            <code id="timingCmdBox" style="color:#fbbf24; font-size:15px; word-break:break-all;">python3 timing_bridge.py --vendor ALGE --mode serial --port COM3</code>
+        </div>
+        <div style="background:#0f172a; border:1px solid #334155; border-radius:8px; padding:14px;">
+            <div><strong>Статус связи:</strong> <span id="timingStatusLabel" style="color:#4ade80;">Ожидание подключения</span></div>
+            <div style="margin-top:6px;"><strong>Последний пакет от хронометража:</strong> <code id="timingLastRaw" style="color:#38bdf8;">—</code></div>
+        </div>
+    </div>
+</div>
+
 <script>
     const urlParams = new URLSearchParams(window.location.search);
     if (urlParams.get('obs') === '1') document.body.classList.add('obs-mode');
@@ -238,8 +271,29 @@
     function switchTab(tab) {
         document.getElementById('mainView').style.display = tab === 'main' ? 'block' : 'none';
         document.getElementById('judgeView').style.display = tab === 'judge' ? 'block' : 'none';
+        const tv = document.getElementById('timingView');
+        if (tv) tv.style.display = tab === 'timing' ? 'block' : 'none';
         document.getElementById('tabMainBtn').classList.toggle('active', tab === 'main');
         document.getElementById('tabJudgeBtn').classList.toggle('active', tab === 'judge');
+        const tb = document.getElementById('tabTimingBtn');
+        if (tb) tb.classList.toggle('active', tab === 'timing');
+    }
+
+    function updateTimingCmd() {
+        const v = document.getElementById('vendorSelect').value;
+        const m = document.getElementById('connModeSelect').value;
+        const p = document.getElementById('connPortInput').value.trim() || 'COM3';
+        const url = window.location.origin + '/api.php';
+        const cmd = m === 'demo'
+            ? `python3 timing_bridge.py --vendor ${v} --mode demo --url ${url}`
+            : `python3 timing_bridge.py --vendor ${v} --mode ${m} --port ${p} --url ${url}`;
+        document.getElementById('timingCmdBox').innerText = cmd;
+    }
+
+    function updateTimingVendor() {
+        appState.timing_vendor = document.getElementById('vendorSelect').value;
+        updateTimingCmd();
+        saveAndRender();
     }
 
     function formatMs(ms) {
@@ -465,6 +519,14 @@
             });
         }
 
+        const stLbl = document.getElementById('timingStatusLabel');
+        const rawLbl = document.getElementById('timingLastRaw');
+        if (stLbl && appState.timing_status) stLbl.innerText = appState.timing_status;
+        if (rawLbl && appState.timing_last_raw) rawLbl.innerText = appState.timing_last_raw;
+        const vSel = document.getElementById('vendorSelect');
+        if (vSel && appState.timing_vendor && document.activeElement !== vSel) {
+            vSel.value = appState.timing_vendor;
+        }
         const nextHeatObj = appState.heats[curIdx + 1];
         const nextHeader = document.getElementById('judgeNextHeader');
         const nextBody = document.getElementById('judgeNextBody');

@@ -8,6 +8,8 @@ if (!is_dir($uploadDir)) mkdir($uploadDir, 0775, true);
 
 $default = [
     'distance' => 'Заплыв 1',
+    'relay_mode' => false,
+    'active_relay_id' => null,
     'show_cover' => false,
     'cover_url' => '',
     'show_clock' => true,
@@ -17,6 +19,9 @@ $default = [
     'timer_elapsed' => 0,
     'edit_deadline' => 0,
     'fifth_triggered' => false,
+    'timing_vendor' => 'ALGE',
+    'timing_status' => 'Ожидание подключения',
+    'timing_last_raw' => '',
     'heats' => [],
     'current_heat_index' => 0,
     'swimmers' => []
@@ -47,7 +52,6 @@ function parseProtocolText($text) {
         $clean = trim(str_replace(["\r", "\n"], '', $rawLine), " \t;,");
         if ($clean === '') continue;
 
-        // Если в строке есть слово Заплыв, Дистанция, Серия или Heat — начинаем новый заплыв
         if (preg_match('/(заплыв|дистанция|серия|heat)/iu', $clean) && !preg_match('/^\d+[;,\t]/', $clean)) {
             if (!empty($currentSwimmers)) {
                 $heats[] = ['title' => $currentTitle, 'swimmers' => $currentSwimmers];
@@ -82,6 +86,7 @@ function parseProtocolText($text) {
                 'id' => (int)(microtime(true) * 1000) + count($heats) * 100 + $autoLane,
                 'lane' => $lane,
                 'name' => $name,
+                'team' => '',
                 'time' => '—'
             ];
             $autoLane++;
@@ -94,6 +99,7 @@ function parseProtocolText($text) {
     return $heats;
 }
 
+// Загрузка обложки
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['cover'])) {
     $ext = strtolower(pathinfo($_FILES['cover']['name'], PATHINFO_EXTENSION));
     if (in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'gif'])) {
@@ -107,6 +113,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['cover'])) {
     exit;
 }
 
+// Загрузка протокола
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['protocol'])) {
     $tmpPath = $_FILES['protocol']['tmp_name'];
     $ext = strtolower(pathinfo($_FILES['protocol']['name'], PATHINFO_EXTENSION));
@@ -125,8 +132,42 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['protocol'])) {
     exit;
 }
 
+// Приём событий от шлюза хронометража (ALGE, Omega, Colorado, Daktronics, Macsha, Seiko)
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $decoded = json_decode(file_get_contents('php://input'), true);
+    if (is_array($decoded) && isset($decoded['timing_event'])) {
+        $ev = $decoded['timing_event'];
+        if (!empty($decoded['vendor'])) $state['timing_vendor'] = $decoded['vendor'];
+        if (!empty($decoded['raw'])) $state['timing_last_raw'] = $decoded['raw'];
+        $state['timing_status'] = 'Активно (' . ($state['timing_vendor'] ?? 'Хронометраж') . ')';
+
+        if ($ev === 'start') {
+            $state['timer_running'] = true;
+            $state['timer_start'] = (int)(microtime(true) * 1000);
+            $state['timer_elapsed'] = 0;
+        } elseif ($ev === 'reset') {
+            $state['timer_running'] = false;
+            $state['timer_start'] = 0;
+            $state['timer_elapsed'] = 0;
+        } elseif ($ev === 'finish' && isset($decoded['lane']) && isset($decoded['time'])) {
+            $laneNum = (int)$decoded['lane'];
+            $timeStr = trim($decoded['time']);
+            foreach ($state['swimmers'] as &$sw) {
+                if ((int)$sw['lane'] === $laneNum) {
+                    $sw['time'] = $timeStr;
+                    break;
+                }
+            }
+            unset($sw);
+            if (!empty($state['heats'][$state['current_heat_index']])) {
+                $state['heats'][$state['current_heat_index']]['swimmers'] = $state['swimmers'];
+            }
+        }
+        file_put_contents($file, json_encode($state, JSON_UNESCAPED_UNICODE), LOCK_EX);
+        echo json_encode($state, JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
     if (is_array($decoded) && isset($decoded['swimmers'])) {
         file_put_contents($file, json_encode($decoded, JSON_UNESCAPED_UNICODE), LOCK_EX);
         echo json_encode($decoded, JSON_UNESCAPED_UNICODE);
