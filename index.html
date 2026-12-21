@@ -387,6 +387,10 @@
                 sOverlay.style.display = 'flex';
                 sText.innerText = 'НА СТАРТ!';
                 sText.style.color = '#fbbf24';
+                if (lastVoiceHandled !== sStart) {
+                    lastVoiceHandled = sStart;
+                    speakOnYourMarks();
+                }
             } else if (diff < 2600) {
                 sOverlay.style.display = 'flex';
                 sText.innerText = 'СТАРТ!';
@@ -483,6 +487,23 @@
     function saveDistance() { appState.distance = document.getElementById('distanceInput').value.trim(); syncCurrentHeatToArray(); saveAndRender(); }
     
     
+    
+    let lastVoiceHandled = 0;
+
+    function speakOnYourMarks() {
+        try {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                const utter = new SpeechSynthesisUtterance('На старт!');
+                utter.lang = 'ru-RU';
+                utter.rate = 1.05;
+                utter.pitch = 1.0;
+                utter.volume = 1.0;
+                window.speechSynthesis.speak(utter);
+            }
+        } catch (e) { console.error(e); }
+    }
+
     let swimAudioCtx = null;
     let lastSwimStartHandled = 0;
 
@@ -530,6 +551,8 @@
         appState.timer_elapsed = 0;
         appState.timer_start = 0;
         appState.swim_start_ts = now;
+        lastVoiceHandled = now;
+        speakOnYourMarks();
         saveAndRender();
     }
 
