@@ -366,7 +366,7 @@
 
     function getCurrentElapsed() {
         let elapsed = Number(appState.timer_elapsed) || 0;
-        if (appState.timer_running && appState.timer_start) elapsed += (Date.now() - Number(appState.timer_start));
+        if (appState.timer_running && appState.timer_start) elapsed += Math.max(0, Date.now() - Number(appState.timer_start));
         return elapsed;
     }
 
@@ -398,7 +398,7 @@
                 if (lastSwimStartHandled !== sStart) {
                     lastSwimStartHandled = sStart;
                     playHornSound();
-                    if (!appState.timer_running && !isObs && !isScreen) {
+                    if (!appState.timer_running && !document.body.classList.contains('obs-mode') && !document.body.classList.contains('screen-mode')) {
                         appState.timer_running = true;
                         appState.timer_start = sStart + 1500;
                         appState.timer_elapsed = 0;
@@ -407,7 +407,7 @@
                 }
             } else {
                 sOverlay.style.display = 'none';
-                if (appState.swim_start_ts && !isObs && !isScreen) {
+                if (appState.swim_start_ts && !document.body.classList.contains('obs-mode') && !document.body.classList.contains('screen-mode')) {
                     appState.swim_start_ts = 0;
                     saveAndRender();
                 }
