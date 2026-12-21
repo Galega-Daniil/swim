@@ -12,6 +12,9 @@ $default = [
     'active_relay_id' => null,
     'show_cover' => false,
     'cover_url' => '',
+    'logo_left' => '',
+    'logo_right' => '',
+    'show_logos' => true,
     'show_clock' => true,
     'sort_by_place' => false,
     'timer_running' => false,
@@ -106,6 +109,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['cover'])) {
         $filename = 'cover_' . time() . '.' . $ext;
         if (move_uploaded_file($_FILES['cover']['tmp_name'], $uploadDir . $filename)) {
             $state['cover_url'] = 'uploads/' . $filename;
+            file_put_contents($file, json_encode($state, JSON_UNESCAPED_UNICODE), LOCK_EX);
+        }
+    }
+    echo json_encode($state, JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
+// Загрузка логотипов (левый — основной, правый — партнёр)
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_FILES['logo_left']) || isset($_FILES['logo_right']))) {
+    $key = isset($_FILES['logo_left']) ? 'logo_left' : 'logo_right';
+    $ext = strtolower(pathinfo($_FILES[$key]['name'], PATHINFO_EXTENSION));
+    if (in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'gif', 'svg'])) {
+        $filename = $key . '_' . time() . '.' . $ext;
+        if (move_uploaded_file($_FILES[$key]['tmp_name'], $uploadDir . $filename)) {
+            $state[$key] = 'uploads/' . $filename;
+            $state['show_logos'] = true;
             file_put_contents($file, json_encode($state, JSON_UNESCAPED_UNICODE), LOCK_EX);
         }
     }

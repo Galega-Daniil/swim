@@ -95,6 +95,24 @@
         .place-2 { color: #e2e8f0; font-size: 21px; }
         .place-3 { color: #fb923c; font-size: 21px; }
         .action-col { text-align: right; white-space: nowrap; }
+    
+        /* Плашка логотипов: слева основной, справа партнёр */
+        .logos-header-bar {
+            display: none; justify-content: space-between; align-items: center;
+            max-width: 980px; width: 100%; margin-bottom: 12px; gap: 20px;
+            pointer-events: none;
+        }
+        .logo-slot {
+            display: flex; align-items: center; background: rgba(15, 23, 42, 0.85);
+            border: 1px solid rgba(56, 189, 248, 0.4); border-radius: 10px;
+            padding: 8px 14px; min-height: 56px;
+        }
+        .logo-slot.empty { visibility: hidden; }
+        .logo-slot img { max-height: 60px; max-width: 220px; object-fit: contain; display: block; }
+        body.screen-mode .logos-header-bar { max-width: 100%; margin-bottom: 18px; }
+        body.screen-mode .logo-slot { padding: 12px 20px; border-width: 2px; }
+        body.screen-mode .logo-slot img { max-height: 95px; max-width: 340px; }
+
     </style>
 </head>
 <body>
@@ -106,6 +124,10 @@
         <a href="?screen=1" target="_blank" class="btn-screen">🖥️ Табло на экран (ТВ)</a>
         <a href="?obs=1" target="_blank" class="btn-obs">🎥 Версия для OBS</a>
     </div>
+</div>
+<div class="logos-header-bar" id="logosHeaderBar">
+    <div class="logo-slot empty" id="logoLeftSlot"><img id="logoLeftImg" src="" alt="Логотип"></div>
+    <div class="logo-slot empty" id="logoRightSlot"><img id="logoRightImg" src="" alt="Партнёр"></div>
 </div>
 <div class="distance-banner" id="distanceBanner"></div>
 
@@ -158,6 +180,10 @@
                 <button type="button" id="coverToggleBtn" class="btn-toggle-off" onclick="toggleCover()">🎬 Показать обложку в эфире</button>
                 <button type="button" id="clockToggleBtn" class="btn-toggle-on" onclick="toggleClock()">🕒 Часы: ВКЛ</button>
                 <button type="button" id="sortToggleBtn" class="btn-toggle-off" onclick="toggleSortMode()">⇅ По дорожкам</button>
+                <label class="file-btn btn-upload">🏷️ Логотип (левый)<input type="file" accept="image/*" style="display:none" onchange="uploadLogo(this, 'logo_left')"></label>
+                <label class="file-btn btn-upload">🤝 Лого партнёра (правый)<input type="file" accept="image/*" style="display:none" onchange="uploadLogo(this, 'logo_right')"></label>
+                <button type="button" id="logosToggleBtn" class="btn-toggle-on" onclick="toggleLogos()">👁 Логотипы: ВКЛ</button>
+                <button type="button" class="btn-del" onclick="clearLogos()" title="Удалить оба логотипа">✕ Убрать лого</button>
             </div>
         </div>
         <div class="cover-preview-box">
@@ -489,6 +515,37 @@
         if (isDisplayOnly && coverActive) { obsCoverBox.style.display = 'flex'; scoreTable.style.display = 'none'; distBanner.style.display = 'none'; relayBanner.style.display = 'none'; }
         else { obsCoverBox.style.display = 'none'; scoreTable.style.display = 'table'; }
 
+        
+        // Отрисовка логотипов (левый угол и правый угол партнёра)
+        const logosBar = document.getElementById('logosHeaderBar');
+        const leftSlot = document.getElementById('logoLeftSlot');
+        const rightSlot = document.getElementById('logoRightSlot');
+        const leftImg = document.getElementById('logoLeftImg');
+        const rightImg = document.getElementById('logoRightImg');
+        const logosBtn = document.getElementById('logosToggleBtn');
+        const showLogos = appState.show_logos !== false;
+        const hasAnyLogo = Boolean(appState.logo_left || appState.logo_right);
+
+        if (logosBtn) {
+            logosBtn.className = showLogos ? 'btn-toggle-on' : 'btn-toggle-off';
+            logosBtn.innerText = showLogos ? '👁 Логотипы: ВКЛ' : '👁 Логотипы: ВЫКЛ';
+        }
+        if (appState.logo_left) {
+            leftImg.src = appState.logo_left;
+            leftSlot.classList.remove('empty');
+        } else {
+            leftSlot.classList.add('empty');
+        }
+        if (appState.logo_right) {
+            rightImg.src = appState.logo_right;
+            rightSlot.classList.remove('empty');
+        } else {
+            rightSlot.classList.add('empty');
+        }
+        if (logosBar) {
+            logosBar.style.display = (showLogos && hasAnyLogo && !(isDisplayOnly && coverActive)) ? 'flex' : 'none';
+        }
+
         const placeMap = calculatePlaces(swimmers);
         const byLaneList = [...swimmers].sort((a, b) => a.lane - b.lane);
         const tableList = byPlace ? [...swimmers].sort((a, b) => (placeMap[a.id] || 999) - (placeMap[b.id] || 999) || a.lane - b.lane) : byLaneList;
@@ -545,6 +602,30 @@
             nextBody.innerHTML = '<tr><td colspan="3" style="text-align:center; color:#64748b;">Загрузите протокол или нажмите «➕ Новый заплыв»</td></tr>';
         }
     }
+    
+    async function uploadLogo(input, key) {
+        if (!input.files || !input.files[0]) return;
+        isSaving = true;
+        const fd = new FormData();
+        fd.append(key, input.files[0]);
+        const res = await fetch('api.php', { method: 'POST', body: fd });
+        appState = await res.json();
+        input.value = '';
+        isSaving = false;
+        render();
+    }
+    function toggleLogos() {
+        appState.show_logos = !(appState.show_logos !== false);
+        saveAndRender();
+    }
+    function clearLogos() {
+        if (confirm('Удалить оба логотипа с экрана?')) {
+            appState.logo_left = '';
+            appState.logo_right = '';
+            saveAndRender();
+        }
+    }
+
     function toggleRelayMode() { appState.relay_mode = !appState.relay_mode; saveAndRender(); }
     function toggleSortMode() { appState.sort_by_place = !appState.sort_by_place; saveAndRender(); }
     function toggleClock() { appState.show_clock = !(appState.show_clock !== false); saveAndRender(); }
