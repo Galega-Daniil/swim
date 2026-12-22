@@ -12,6 +12,8 @@ $default = [
     'active_relay_id' => null,
     'show_cover' => false,
     'cover_url' => '',
+    'voice_start_url' => '',
+    'training_mode' => false,
     'logo_left' => '',
     'logo_right' => '',
     'show_logos' => true,
@@ -100,6 +102,20 @@ function parseProtocolText($text) {
         $heats[] = ['title' => $currentTitle, 'swimmers' => $currentSwimmers];
     }
     return $heats;
+}
+
+// Загрузка своей озвучки "На старт!"
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['voice_start'])) {
+    $ext = strtolower(pathinfo($_FILES['voice_start']['name'], PATHINFO_EXTENSION));
+    if (in_array($ext, ['mp3', 'wav', 'ogg', 'm4a', 'webm'])) {
+        $filename = 'voice_start_' . time() . '.' . $ext;
+        if (move_uploaded_file($_FILES['voice_start']['tmp_name'], $uploadDir . $filename)) {
+            $state['voice_start_url'] = 'uploads/' . $filename;
+            file_put_contents($file, json_encode($state, JSON_UNESCAPED_UNICODE), LOCK_EX);
+        }
+    }
+    echo json_encode($state, JSON_UNESCAPED_UNICODE);
+    exit;
 }
 
 // Загрузка обложки

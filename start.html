@@ -49,12 +49,19 @@
     <script>
         let currentStartTs = 0;
         let currentDistance = '';
+        let voiceStartUrl = '';
         let lastVoiceTs = 0;
         let lastHornTs = 0;
         let audioCtx = null;
 
         function speakReady() {
             try {
+                if (voiceStartUrl) {
+                    const audio = new Audio(voiceStartUrl + '?t=' + Date.now());
+                    audio.volume = 1.0;
+                    audio.play().catch(() => {});
+                    return;
+                }
                 if ('speechSynthesis' in window) {
                     window.speechSynthesis.cancel();
                     const u = new SpeechSynthesisUtterance('На старт!');
@@ -103,6 +110,7 @@
                 if (data) {
                     currentStartTs = Number(data.swim_start_ts) || 0;
                     currentDistance = data.distance || '';
+                    voiceStartUrl = data.voice_start_url || '';
                 }
             } catch (e) {}
         }

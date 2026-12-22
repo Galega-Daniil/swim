@@ -139,6 +139,39 @@
             100% { transform: scale(1); opacity: 1; }
         }
 
+    
+        /* Специальный вид экрана для Режима тренировки: часы сверху по центру, ниже обложка */
+        body.training-display-active .obs-clock-bar {
+            justify-content: center !important;
+            gap: 48px !important;
+            text-align: center;
+            margin: 0 auto 18px auto !important;
+        }
+        body.training-display-active .clock-item {
+            flex-direction: column;
+            gap: 4px;
+        }
+        body.screen-mode.training-display-active .clock-digits,
+        body.screen-mode.training-display-active .timer-digits {
+            font-size: 64px !important;
+        }
+        body.training-display-active .obs-full-cover {
+            display: flex !important;
+            justify-content: center;
+            align-items: center;
+            margin: 0 auto !important;
+            border: 2px solid #0284c7;
+            background: rgba(15, 23, 42, 0.6);
+        }
+        body.screen-mode.training-display-active .obs-full-cover {
+            height: 70vh !important;
+        }
+        body.screen-mode.training-display-active .obs-full-cover img {
+            max-height: 70vh !important;
+            width: auto;
+            max-width: 100%;
+        }
+
     </style>
 </head>
 <body>
@@ -658,8 +691,29 @@
         statusBadge.className = coverActive ? 'live-status-text status-on' : 'live-status-text status-off';
         statusBadge.innerText = coverActive ? '🔴 СЕЙЧАС В ЭФИРЕ ОБЛОЖКА' : 'В ЭФИРЕ: ТАБЛИЦА';
 
-        if (isDisplayOnly && coverActive) { obsCoverBox.style.display = 'flex'; scoreTable.style.display = 'none'; distBanner.style.display = 'none'; relayBanner.style.display = 'none'; }
-        else { obsCoverBox.style.display = 'none'; scoreTable.style.display = 'table'; }
+        if (isDisplayOnly && isTraining) {
+            document.body.classList.add('training-display-active');
+            clockBar.style.display = 'flex';
+            scoreTable.style.display = 'none';
+            distBanner.style.display = 'none';
+            relayBanner.style.display = 'none';
+            if (appState.cover_url) {
+                obsCoverBox.style.display = 'flex';
+            } else {
+                obsCoverBox.style.display = 'none';
+            }
+        } else {
+            document.body.classList.remove('training-display-active');
+            if (isDisplayOnly && coverActive) {
+                obsCoverBox.style.display = 'flex';
+                scoreTable.style.display = 'none';
+                distBanner.style.display = 'none';
+                relayBanner.style.display = 'none';
+            } else {
+                obsCoverBox.style.display = 'none';
+                scoreTable.style.display = 'table';
+            }
+        }
 
         
         // Отрисовка логотипов (левый угол и правый угол партнёра)
