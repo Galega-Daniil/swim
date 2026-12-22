@@ -500,6 +500,152 @@
             if (saved && Array.isArray(saved.swimmers)) appState = saved;
         } finally { isSaving = false; render(); }
     }
+
+    function render() {
+        ensureHeatsInitialized();
+        const isDisplayOnly = document.body.classList.contains('obs-mode') || document.body.classList.contains('screen-mode');
+        const isRelay = Boolean(appState.relay_mode);
+        const isTraining = Boolean(appState.training_mode);
+
+        document.body.classList.toggle('relay-mode', isRelay);
+        document.body.classList.toggle('training-display-active', Boolean(isDisplayOnly && isTraining));
+
+        const relayBtn = document.getElementById('relayToggleBtn');
+        relayBtn.className = isRelay ? 'btn-relay-on' : 'btn-toggle-off';
+        relayBtn.innerText = isRelay ? '🏃 Эстафета: ВКЛ' : '🏃 Эстафета: ВЫКЛ';
+
+        const trainBtn = document.getElementById('trainingToggleBtn');
+        trainBtn.className = isTraining ? 'btn-train-on' : 'btn-toggle-off';
+        trainBtn.innerText = isTraining ? '🏋️ Режим тренировки: ВКЛ' : '🏋️ Режим тренировки: ВЫКЛ';
+
+        const voiceLbl = document.getElementById('voiceUploadLabel');
+        if (voiceLbl) {
+            voiceLbl.style.borderColor = appState.voice_start_url ? '#16a34a' : '#64748b';
+            voiceLbl.style.color = appState.voice_start_url ? '#4ade80' : '#fff';
+        }
+
+        document.getElementById('teamInput').style.display = isRelay ? 'inline-block' : 'none';
+        document.getElementById('mainColHeader').innerText = isRelay ? 'Участник • Команда' : 'Участник';
+        document.getElementById('judgeColHeader').innerText = isRelay ? 'Участник • Команда' : 'Участник (сейчас плывут)';
+
+        const swimmers = appState.swimmers || [];
+        const relayBanner = document.getElementById('relayAthleteBanner');
+        const clockBar = document.getElementById('obsClockBar');
+        if (isRelay && swimmers.length > 0 && !isTraining) {
+            const activeSw = swimmers.find(s => s.id === appState.active_relay_id) || swimmers[0];
+            relayBanner.style.display = 'flex';
+            clockBar.classList.add('has-relay-top');
+            document.getElementById('relayAthleteTopName').innerText = activeSw.name;
+            document.getElementById('relayAthleteTopTeam').innerText = activeSw.team ? ('Команда: ' + activeSw.team) : ('Дорожка ' + activeSw.lane);
+        } else {
+            relayBanner.style.display = 'none';
+            clockBar.classList.remove('has-relay-top');
+        }
+
+        const distBanner = document.getElementById('distanceBanner');
+        const distInput = document.getElementById('distanceInput');
+        if (document.activeElement !== distInput) distInput.value = appState.distance || '';
+        if (appState.distance && appState.distance.trim() !== '') { distBanner.style.display = 'block'; distBanner.innerText = '🏊 ' + appState.distance; }
+        else { distBanner.style.display = 'none'; }
+
+        const curIdx = appState.current_heat_index || 0;
+        document.getElementById('heatCounterText').innerText = 'Заплыв ' + (curIdx + 1) + ' из ' + appState.heats.length;
+        const selectEl = document.getElementById('heatSelect');
+        if (document.activeElement !== selectEl) {
+            selectEl.innerHTML = '';
+            appState.heats.forEach((h, i) => {
+                const opt = document.createElement('option');
+                opt.value = i;
+                opt.text = (i + 1) + '. ' + (h.title || ('Заплыв ' + (i + 1)));
+                if (i === curIdx) opt.selected = true;
+                selectEl.appendChild(opt);
+            });
+        }
+
+        const clockBtn = document.getElementById('clockToggleBtn');
+        const showClock = appState.show_clock !== false;
+        clockBar.style.display = showClock ? 'flex' : 'none';
+        if (!showClock) relayBanner.style.display = 'none';
+        clockBtn.className = showClock ? 'btn-toggle-on' : 'btn-toggle-off';
+        clockBtn.innerText = showClock ? '🕒 Часы: ВКЛ' : '🕒 Часы: ВЫКЛ';
+
+        const sortBtn = document.getElementById('sortToggleBtn');
+        const byPlace = Boolean(appState.sort_by_place);
+        sortBtn.className = byPlace ? 'btn-toggle-on' : 'btn-toggle-off';
+        sortBtn.innerText = byPlace ? '⇅ По местам' : '⇅ По дорожкам';
+
+        const previewImg = document.getElementById('previewCoverImg');
+        const noCoverPh = document.getElementById('noCoverPlaceholder');
+        const statusBadge = document.getElementById('coverStatusBadge');
+        const obsCoverBox = document.getElementById('obsCoverBox');
+        const obsCoverImg = document.getElementById('obsCoverImg');
+        const scoreTable = document.getElementById('scoreTable');
+        const coverBtn = document.getElementById('coverToggleBtn');
+
+        if (appState.cover_url) {
+            previewImg.src = appState.cover_url; previewImg.style.display = 'block';
+            noCoverPh.style.display = 'none'; obsCoverImg.src = appState.cover_url;
+        }
+        const coverActive = Boolean(appState.show_cover && appState.cover_url);
+        coverBtn.className = coverActive ? 'btn-toggle-on' : 'btn-toggle-off';
+        coverBtn.innerText = coverActive ? '🔴 В эфире ОБЛОЖКА (Вернуть таблицу)' : '🎬 Показать обложку в эфире';
+        statusBadge.className = coverActive ? 'live-status-text status-on' : 'live-status-text status-off';
+        statusBadge.innerText = coverActive ? '🔴 СЕЙЧАС В ЭФИРЕ ОБЛОЖКА' : 'В ЭФИРЕ: ТАБЛИЦА';
+
+        if (isDisplayOnly && isTraining) {
+            clockBar.style.display = 'flex';
+            scoreTable.style.display = 'none';
+            distBanner.style.display = 'none';
+            relayBanner.style.display = 'none';
+            obsCoverBox.style.display = appState.cover_url ? 'flex' : 'none';
+        } else if (isDisplayOnly && coverActive) {
+            obsCoverBox.style.display = 'flex';
+            scoreTable.style.display = 'none';
+            distBanner.style.display = 'none';
+            relayBanner.style.display = 'none';
+        } else {
+            obsCoverBox.style.display = 'none';
+            scoreTable.style.display = 'table';
+        }
+
+        const logosBar = document.getElementById('logosHeaderBar');
+        const leftSlot = document.getElementById('logoLeftSlot');
+        const rightSlot = document.getElementById('logoRightSlot');
+        const leftImg = document.getElementById('logoLeftImg');
+        const rightImg = document.getElementById('logoRightImg');
+        const logosBtn = document.getElementById('logosToggleBtn');
+        const showLogos = appState.show_logos !== false;
+        const hasAnyLogo = Boolean(appState.logo_left || appState.logo_right);
+
+        logosBtn.className = showLogos ? 'btn-toggle-on' : 'btn-toggle-off';
+        logosBtn.innerText = showLogos ? '👁 Логотипы: ВКЛ' : '👁 Логотипы: ВЫКЛ';
+        if (appState.logo_left) { leftImg.src = appState.logo_left; leftSlot.classList.remove('empty'); } else { leftSlot.classList.add('empty'); }
+        if (appState.logo_right) { rightImg.src = appState.logo_right; rightSlot.classList.remove('empty'); } else { rightSlot.classList.add('empty'); }
+        logosBar.style.display = (showLogos && hasAnyLogo && !(isDisplayOnly && coverActive && !isTraining)) ? 'flex' : 'none';
+
+        const placeMap = calculatePlaces(swimmers);
+        const byLaneList = [...swimmers].sort((a, b) => a.lane - b.lane);
+        const tableList = byPlace ? [...swimmers].sort((a, b) => (placeMap[a.id] || 999) - (placeMap[b.id] || 999) || a.lane - b.lane) : byLaneList;
+
+        const tbody = document.getElementById('tableBody');
+        tbody.innerHTML = '';
+        tableList.forEach(s => {
+            const currentTime = s.time || '—';
+            const inputVal = currentTime === '—' ? '' : currentTime;
+            const displayName = isRelay ? ('<span class="relay-swimmer-tag">' + s.name + '</span>' + (s.team ? ('<span class="relay-team-tag">• ' + s.team + '</span>') : '')) : s.name;
+            const stageBtn = isRelay ? ('<button type="button" class="btn-next-heat" onclick="changeRelayAthleteName(' + s.id + ')">🔄 Этап</button>') : '';
+            tbody.innerHTML += '<tr><td><span class="lane-badge">' + s.lane + '</span></td><td>' + displayName + '</td><td class="time-val">' + currentTime + '</td><td class="place-val place-col">' + formatPlaceBadge(placeMap[s.id]) + '</td><td class="action-col">' + stageBtn + '<input type="text" class="time-input" id="time-' + s.id + '" value="' + inputVal + '" placeholder="00:18.32" onkeydown="if(event.key==='Enter') updateTime(' + s.id + ')"><button type="button" class="btn-save" onclick="updateTime(' + s.id + ')">✓</button><button type="button" class="btn-del" onclick="removeSwimmer(' + s.id + ')">✕</button></td></tr>';
+        });
+
+        const curTitle = appState.distance || ('Заплыв ' + (curIdx + 1));
+        document.getElementById('judgeCurrentHeader').innerHTML = '<span>🏊 ТЕКУЩИЙ ЗАПЛЫВ: ' + curTitle + '</span><span>Дорожек: ' + byLaneList.length + '</span>';
+        const curBody = document.getElementById('judgeCurrentBody');
+        curBody.innerHTML = '';
+        if (byLaneList.length === 0) {
+            curBody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:#64748b;">Нет участников в текущем заплыве</td></tr>';
+        } else {
+            byLaneList.forEach(s => {
+                const displayName = isRelay ? ('<span class="relay-swimmer-tag">' + s.name + '</span>' + (s.team ? ('• ' + s.team) : '')) : s.name;
                 const relayBtns = isRelay ? ('<button type="button" class="btn-save" onclick="setActiveRelaySwimmer(' + s.id + ')">👁 На таймер</button> <button type="button" class="btn-next-heat" onclick="changeRelayAthleteName(' + s.id + ')">🔄 Этап</button> ') : '';
                 curBody.innerHTML += '<tr><td><span class="lane-badge">' + s.lane + '</span></td><td>' + displayName + '</td><td class="time-val">' + (s.time || '—') + '</td><td class="place-val place-col">' + formatPlaceBadge(placeMap[s.id]) + '</td><td style="text-align:right;">' + relayBtns + '<button type="button" class="btn-finish" onclick="recordFinish(' + s.id + ')">🏁 Финиш</button></td></tr>';
             });
