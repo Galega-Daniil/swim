@@ -172,6 +172,28 @@
             max-width: 100%;
         }
 
+    
+        .btn-train-on { background: #059669 !important; color: #fff !important; box-shadow: 0 0 12px rgba(16, 185, 129, 0.6); }
+        body.training-display-active .obs-clock-bar {
+            justify-content: center !important;
+            gap: 48px !important;
+            text-align: center;
+            margin: 0 auto 18px auto !important;
+        }
+        body.training-display-active .clock-item { flex-direction: column; gap: 4px; }
+        body.screen-mode.training-display-active .clock-digits,
+        body.screen-mode.training-display-active .timer-digits { font-size: 64px !important; }
+        body.training-display-active .obs-full-cover {
+            display: flex !important;
+            justify-content: center;
+            align-items: center;
+            margin: 0 auto !important;
+            border: 2px solid #0284c7;
+            background: rgba(15, 23, 42, 0.6);
+        }
+        body.screen-mode.training-display-active .obs-full-cover { height: 70vh !important; }
+        body.screen-mode.training-display-active .obs-full-cover img { max-height: 70vh !important; width: auto; max-width: 100%; }
+
     </style>
 </head>
 <body>
@@ -617,6 +639,24 @@
         } finally { isSaving = false; render(); }
     }
     function render() {
+        const isTrainActive = Boolean(appState.training_mode);
+        const tBtn = document.getElementById('trainingToggleBtn');
+        if (tBtn) {
+            tBtn.className = isTrainActive ? 'btn-train-on' : 'btn-toggle-off';
+            tBtn.innerText = isTrainActive ? '🏋️ Режим тренировки: ВКЛ' : '🏋️ Режим тренировки: ВЫКЛ';
+        }
+        const vLbl = document.getElementById('voiceUploadLabel');
+        if (vLbl) {
+            vLbl.style.borderColor = appState.voice_start_url ? '#16a34a' : '#64748b';
+            vLbl.style.color = appState.voice_start_url ? '#4ade80' : '#fff';
+        }
+        const dispMode = document.body.classList.contains('obs-mode') || document.body.classList.contains('screen-mode');
+        if (dispMode && isTrainActive) {
+            document.body.classList.add('training-display-active');
+        } else {
+            document.body.classList.remove('training-display-active');
+        }
+
         ensureHeatsInitialized();
         const isRelay = Boolean(appState.relay_mode);
         document.body.classList.toggle('relay-mode', isRelay);
@@ -826,6 +866,17 @@
             appState.logo_right = '';
             saveAndRender();
         }
+        if (dispMode && isTrainActive) {
+            const cBar = document.getElementById('obsClockBar');
+            const sTbl = document.getElementById('scoreTable');
+            const dBan = document.getElementById('distanceBanner');
+            const oCov = document.getElementById('obsCoverBox');
+            if (cBar) cBar.style.display = 'flex';
+            if (sTbl) sTbl.style.display = 'none';
+            if (dBan) dBan.style.display = 'none';
+            if (oCov) oCov.style.display = appState.cover_url ? 'flex' : 'none';
+        }
+    }
     }
 
     function toggleRelayMode() { appState.relay_mode = !appState.relay_mode; saveAndRender(); }
