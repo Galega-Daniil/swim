@@ -151,15 +151,15 @@
                 </div>
             </div>
             <div class="panel-row">
-                <input type="text" id="distanceInput" placeholder="Заплыв и дистанция (напр. 50 м вольный стиль)" style="flex:1; min-width:220px;" onkeydown="if(event.key==='Enter') saveDistance()">
+                <input type="text" id="distanceInput" placeholder="Заплыв и дистанция (напр. 50 м вольный стиль)" style="flex:1; min-width:220px;" onkeydown="if(event.key===\'Enter\') saveDistance()">
                 <button type="button" class="btn-save" onclick="saveDistance()">🏊 Дистанция</button>
                 <button type="button" id="relayToggleBtn" class="btn-toggle-off" onclick="toggleRelayMode()">🏃 Эстафета: ВЫКЛ</button>
                 <button type="button" id="trainingToggleBtn" class="btn-toggle-off" onclick="toggleTrainingMode()">🏋️ Режим тренировки: ВЫКЛ</button>
             </div>
             <div class="panel-row">
                 <input type="number" id="laneInput" placeholder="Дор." style="width: 65px;" min="1" max="20">
-                <input type="text" id="nameInput" placeholder="Фамилия Имя участника" style="width: 210px;" onkeydown="if(event.key==='Enter') addSwimmer()">
-                <input type="text" id="teamInput" placeholder="Команда (для эстафет)" style="width: 190px; display:none;" onkeydown="if(event.key==='Enter') addSwimmer()">
+                <input type="text" id="nameInput" placeholder="Фамилия Имя участника" style="width: 210px;" onkeydown="if(event.key===\'Enter\') addSwimmer()">
+                <input type="text" id="teamInput" placeholder="Команда (для эстафет)" style="width: 190px; display:none;" onkeydown="if(event.key===\'Enter\') addSwimmer()">
                 <button type="button" class="btn-add" onclick="addSwimmer()">+ Добавить</button>
                 <button type="button" class="btn-start" style="font-size:13px;padding:8px 12px;background:#eab308;color:#000;" onclick="triggerSwimStart()">📣 На старт! + Гудок</button>
                 <button type="button" class="btn-del" onclick="resetAll()">Сбросить время</button>
@@ -634,7 +634,7 @@
             const inputVal = currentTime === '—' ? '' : currentTime;
             const displayName = isRelay ? ('<span class="relay-swimmer-tag">' + s.name + '</span>' + (s.team ? ('<span class="relay-team-tag">• ' + s.team + '</span>') : '')) : s.name;
             const stageBtn = isRelay ? ('<button type="button" class="btn-next-heat" onclick="changeRelayAthleteName(' + s.id + ')">🔄 Этап</button>') : '';
-            tbody.innerHTML += '<tr><td><span class="lane-badge">' + s.lane + '</span></td><td>' + displayName + '</td><td class="time-val">' + currentTime + '</td><td class="place-val place-col">' + formatPlaceBadge(placeMap[s.id]) + '</td><td class="action-col">' + stageBtn + '<input type="text" class="time-input" id="time-' + s.id + '" value="' + inputVal + '" placeholder="00:18.32" onkeydown="if(event.key==='Enter') updateTime(' + s.id + ')"><button type="button" class="btn-save" onclick="updateTime(' + s.id + ')">✓</button><button type="button" class="btn-del" onclick="removeSwimmer(' + s.id + ')">✕</button></td></tr>';
+            tbody.innerHTML += '<tr><td><span class="lane-badge">' + s.lane + '</span></td><td>' + displayName + '</td><td class="time-val">' + currentTime + '</td><td class="place-val place-col">' + formatPlaceBadge(placeMap[s.id]) + '</td><td class="action-col">' + stageBtn + '<input type="text" class="time-input" id="time-' + s.id + '" value="' + inputVal + '" placeholder="00:18.32" onkeydown="if(event.key===\'Enter\') updateTime(' + s.id + ')"><button type="button" class="btn-save" onclick="updateTime(' + s.id + ')">✓</button><button type="button" class="btn-del" onclick="removeSwimmer(' + s.id + ')">✕</button></td></tr>';
         });
 
         const curTitle = appState.distance || ('Заплыв ' + (curIdx + 1));
