@@ -231,6 +231,7 @@
             <div class="panel-row">
                 <input type="text" id="distanceInput" placeholder="Заплыв и дистанция (напр. Эстафета 4×50 м вольный стиль)" style="flex:1; min-width:250px;" onkeydown="if(event.key==='Enter') saveDistance()">
                 <button type="button" class="btn-save" onclick="saveDistance()">🏊 Дистанция</button>
+                <button type="button" id="trainingToggleBtn" class="btn-toggle-off" onclick="toggleTrainingMode()">🏋️ Режим тренировки: ВЫКЛ</button>
                 <button type="button" id="relayToggleBtn" class="btn-toggle-off" onclick="toggleRelayMode()">🏃 Режим эстафеты: ВЫКЛ</button>
             </div>
             <div class="panel-row">
@@ -246,6 +247,7 @@
                 <label class="file-btn btn-upload">🖼️ Обложка<input type="file" id="coverFile" accept="image/*" style="display:none" onchange="uploadCover(this)"></label>
                 <button type="button" id="coverToggleBtn" class="btn-toggle-off" onclick="toggleCover()">🎬 Показать обложку в эфире</button>
                 <button type="button" id="clockToggleBtn" class="btn-toggle-on" onclick="toggleClock()">🕒 Часы: ВКЛ</button>
+                <label class="file-btn btn-upload" id="voiceUploadLabel">🎙️ Озвучка «На старт!»<input type="file" accept="audio/*" style="display:none" onchange="uploadVoiceStart(this)"></label>
                 <button type="button" id="sortToggleBtn" class="btn-toggle-off" onclick="toggleSortMode()">⇅ По дорожкам</button>
                 <label class="file-btn btn-upload">🏷️ Логотип (левый)<input type="file" accept="image/*" style="display:none" onchange="uploadLogo(this, 'logo_left')"></label>
                 <label class="file-btn btn-upload">🤝 Лого партнёра (правый)<input type="file" accept="image/*" style="display:none" onchange="uploadLogo(this, 'logo_right')"></label>
@@ -827,6 +829,25 @@
     }
 
     function toggleRelayMode() { appState.relay_mode = !appState.relay_mode; saveAndRender(); }
+    
+    function toggleTrainingMode() {
+        appState.training_mode = !appState.training_mode;
+        if (appState.training_mode) appState.relay_mode = false;
+        saveAndRender();
+    }
+    async function uploadVoiceStart(input) {
+        if (!input.files || !input.files[0]) return;
+        isSaving = true;
+        const fd = new FormData();
+        fd.append('voice_start', input.files[0]);
+        const res = await fetch('api.php', { method: 'POST', body: fd });
+        appState = await res.json();
+        input.value = '';
+        isSaving = false;
+        alert('✅ Голосовая запись «На старт!» загружена!');
+        render();
+    }
+
     function toggleSortMode() { appState.sort_by_place = !appState.sort_by_place; saveAndRender(); }
     function toggleClock() { appState.show_clock = !(appState.show_clock !== false); saveAndRender(); }
 
